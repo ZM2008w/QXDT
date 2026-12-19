@@ -35,8 +35,7 @@ jobs:
               print("错误：仓库里没有找到解压后的源码（settings.gradle）。请先把源码放到仓库根目录或某个子文件夹。")
               sys.exit(1)
 
-          with Path(os.environ["GITHUB_ENV"]).open("a", encoding="utf-8") as f:
-              f.write("PROJECT_ROOT=" + str(root) + "\n")
+          Path("/tmp/project_root.txt").write_text(str(root), encoding="utf-8")
 
           files = {
           'app/src/main/java/de/tadris/fitness/ui/dashboard/RideHomeScreen.kt': (
@@ -482,6 +481,7 @@ jobs:
               print("已写入补丁文件：", rel, p.stat().st_size, "字节")
           PY
 
+          PROJECT_ROOT="$(cat /tmp/project_root.txt)"
           echo "Git 改动状态："
           git -C "$GITHUB_WORKSPACE" status --short
           git -C "$GITHUB_WORKSPACE" config user.name "github-actions[bot]"
