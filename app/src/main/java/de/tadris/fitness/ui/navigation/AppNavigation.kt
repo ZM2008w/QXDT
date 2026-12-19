@@ -173,6 +173,10 @@ fun AppNavigation(
                         )
                     )
                 },
+                onRecord = onRecord,
+                onRecordLast = onRecordLast,
+                onEnterWorkout = { navController.navigate(Route.EnterWorkout()) },
+                onImport = { importVm.requestImport() },
                 onOpenWorkouts = { navController.navigate(Route.Dashboard) },
                 onOpenSettings = { navController.navigate(Route.Settings) },
                 onOpenStatistics = { navController.navigate(Route.WorkoutStatistics) },

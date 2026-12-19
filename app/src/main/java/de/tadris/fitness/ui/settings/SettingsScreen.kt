@@ -19,18 +19,34 @@
 
 package de.tadris.fitness.ui.settings
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import de.tadris.fitness.Instance
 import de.tadris.fitness.R
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -46,6 +62,50 @@ fun SettingsScreen(
     onNavigateToDebugSettings: () -> Unit = {},
     onNavigateToAbout: () -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val prefs = remember { Instance.getInstance(context).userPreferences }
+    var amapKey by remember { mutableStateOf(prefs.amapKey) }
+    var showAmapKeyDialog by remember { mutableStateOf(false) }
+    var amapKeyInput by remember { mutableStateOf(amapKey) }
+
+    if (showAmapKeyDialog) {
+        AlertDialog(
+            onDismissRequest = { showAmapKeyDialog = false },
+            title = { Text(stringResource(R.string.amapKeyTitle)) },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.amapKeyDialogHelp),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = amapKeyInput,
+                        onValueChange = { amapKeyInput = it },
+                        label = { Text(stringResource(R.string.amapKeyDialogHint)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val value = amapKeyInput.trim()
+                    prefs.amapKey = value
+                    amapKey = value
+                    showAmapKeyDialog = false
+                }) {
+                    Text(stringResource(R.string.save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAmapKeyDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -88,6 +148,21 @@ fun SettingsScreen(
             }
             item {
                 ClickableSettingsItem(
+                    title = stringResource(R.string.amapKeyTitle),
+                    supporting = if (amapKey.isBlank()) {
+                        stringResource(R.string.amapKeySummaryNotSet)
+                    } else {
+                        stringResource(R.string.amapKeySummarySet, maskAmapKey(amapKey))
+                    },
+                    icon = { Icon(painter = painterResource(R.drawable.ic_map_zoomout), contentDescription = null) },
+                    onClick = {
+                        amapKeyInput = amapKey
+                        showAmapKeyDialog = true
+                    },
+                )
+            }
+            item {
+                ClickableSettingsItem(
                     title = stringResource(R.string.stepTrackingTitle),
                     supporting = stringResource(R.string.stepTrackingDescription),
                     icon = { Icon(painter = painterResource(R.drawable.ic_steps), contentDescription = null) },
@@ -124,5 +199,14 @@ fun SettingsScreen(
                 )
             }
         }
+    }
+}
+
+private fun maskAmapKey(key: String): String {
+    val trimmed = key.trim()
+    return if (trimmed.length <= 8) {
+        "••••••"
+    } else {
+        trimmed.take(4) + "••••" + trimmed.takeLast(4)
     }
 }

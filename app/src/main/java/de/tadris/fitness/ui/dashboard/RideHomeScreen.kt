@@ -21,12 +21,18 @@ import android.os.Bundle
 import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,6 +40,8 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -44,27 +52,38 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import de.tadris.fitness.R
+import de.tadris.fitness.data.WorkoutType
 import de.tadris.fitness.ui.record.RecordingMapView
+import de.tadris.fitness.util.Icon
 import org.mapsforge.core.model.LatLong
 
 private val RideScreenGreen = Color(0xFF12A67C)
 
 /**
- * Map-first home screen with a single, large cycling start button.
+ * Map-first home screen. The center button is the old dashboard "+" FAB:
+ * tapping it expands the workout options.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RideHomeScreen(
     onStartCycling: () -> Unit,
+    onRecord: () -> Unit,
+    onRecordLast: (WorkoutType) -> Unit,
+    onEnterWorkout: () -> Unit,
+    onImport: () -> Unit,
     onOpenWorkouts: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenStatistics: () -> Unit,
@@ -94,42 +113,64 @@ fun RideHomeScreen(
 
     val currentPosition = rememberCurrentPosition()
 
+    val dashboardVm: DashboardViewModel = viewModel()
+    val workouts by dashboardVm.workouts.collectAsStateWithLifecycle()
+    val lastWorkoutType = remember(workouts) {
+        workouts.firstOrNull()?.getWorkoutType(context)
+    }
+
+    var fabExpanded by rememberSaveable { mutableStateOf(false) }
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("骑行") },
-                navigationIcon = {
-                    IconButton(onClick = onOpenWorkouts) {
-                        Icon(
-                            imageVector = Icons.Default.Menu,
-                            contentDescription = "锻炼记录",
-                            tint = Color.White,
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onOpenStatistics) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_bar_chart),
-                            contentDescription = "统计",
-                            tint = Color.White,
-                        )
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "设置",
-                            tint = Color.White,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = RideScreenGreen,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                    actionIconContentColor = Color.White,
-                ),
-            )
+            Box(modifier = Modifier.fillMaxWidth()) {
+                TopAppBar(
+                    title = { Text("骑行") },
+                    navigationIcon = {
+                        IconButton(onClick = onOpenWorkouts) {
+                            Icon(
+                                imageVector = Icons.Default.Menu,
+                                contentDescription = "锻炼记录",
+                                tint = Color.White,
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = onOpenStatistics) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_bar_chart),
+                                contentDescription = "统计",
+                                tint = Color.White,
+                            )
+                        }
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = "设置",
+                                tint = Color.White,
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = RideScreenGreen,
+                        titleContentColor = Color.White,
+                        navigationIconContentColor = Color.White,
+                        actionIconContentColor = Color.White,
+                    ),
+                )
+                // 顶部标题栏正中间的加号：点开显示原版锻炼菜单
+                IconButton(
+                    onClick = { fabExpanded = !fabExpanded },
+                    modifier = Modifier.align(Alignment.Center),
+                ) {
+                    Icon(
+                        imageVector = if (fabExpanded) Icons.Default.Close else Icons.Default.Add,
+                        contentDescription = if (fabExpanded) "关闭" else "添加",
+                        tint = Color.White,
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
+            }
         },
     ) { innerPadding ->
         Box(
@@ -144,6 +185,51 @@ fun RideHomeScreen(
                 followPosition = true,
                 modifier = Modifier.fillMaxSize(),
             )
+
+            if (fabExpanded) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (lastWorkoutType != null) {
+                        RideMenuAction(
+                            label = lastWorkoutType.title,
+                            iconRes = Icon.getIcon(lastWorkoutType.icon),
+                            onClick = {
+                                fabExpanded = false
+                                onRecordLast(lastWorkoutType)
+                            },
+                        )
+                    }
+                    RideMenuAction(
+                        label = stringResource(R.string.recordWorkout),
+                        iconRes = R.drawable.ic_record_24dp,
+                        onClick = {
+                            fabExpanded = false
+                            onRecord()
+                        },
+                    )
+                    RideMenuAction(
+                        label = stringResource(R.string.enterWorkout),
+                        iconRes = R.drawable.ic_edit,
+                        onClick = {
+                            fabExpanded = false
+                            onEnterWorkout()
+                        },
+                    )
+                    RideMenuAction(
+                        label = stringResource(R.string.importWorkout),
+                        iconRes = R.drawable.ic_storage,
+                        onClick = {
+                            fabExpanded = false
+                            onImport()
+                        },
+                    )
+                }
+            }
 
             FloatingActionButton(
                 onClick = onStartCycling,
@@ -239,4 +325,34 @@ private fun rememberCurrentPosition(): LatLong? {
     }
 
     return position
+}
+
+@Composable
+private fun RideMenuAction(
+    label: String,
+    iconRes: Int,
+    onClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.small,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shadowElevation = 2.dp,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            )
+        }
+        SmallFloatingActionButton(onClick = onClick) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = label,
+            )
+        }
+    }
 }

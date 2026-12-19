@@ -91,7 +91,7 @@
     <string name="aboutContributors">贡献者</string>
     <string name="aboutAuthor">开发者</string>
     <string name="aboutLinks">链接</string>
-    <string name="aboutReportBug">报告bug</string>
+    <string name="aboutReportBug">报告问题</string>
     <string name="aboutOpenSourceLibraries">开源库</string>
     <string name="aboutChangelog">修订记录</string>
     <string name="aboutVersion">版本</string>
@@ -175,10 +175,10 @@
     <string name="share">分享</string>
     <string name="save">保存</string>
     <string name="pref_announcement_mode">语音提示模式</string>
-    <string name="ttsNotAvailable">TextToSpeech无效</string>
+    <string name="ttsNotAvailable">语音朗读不可用</string>
     <string name="description">详细信息</string>
     <string name="trackVisibilityPref">显示跟踪</string>
-    <string name="actionUploadToOSM">上传到 OSM (OpenStreetMap)</string>
+    <string name="actionUploadToOSM">上传到开放街图</string>
     <string name="waiting_gps">正在等待位置信息</string>
     <string name="mapStyle">地图类型</string>
     <string name="gps">GPS（位置信息）</string>
@@ -396,13 +396,13 @@
     <string name="pref_render_theme_style_info">所选主题没有菜单可用。</string>
     <string name="hintConfigureExportTargets">添加文本导出目标位置。</string>
     <string name="configureHttpPostRequest">配置 HTTP POST 请求</string>
-    <string name="mapnik_default_osm_mapstyle">Mapnik
-\n默认 OSM 地图样式</string>
+    <string name="mapnik_default_osm_mapstyle">标准地图
+开放街图默认样式</string>
     <string name="deleteExportTargetConfirmation">删除此导出目标？</string>
     <string name="offline_local_map_file_with_local_render_theme">离线
 \n带本地渲染主题的本地地图</string>
     <string name="autoExportBackupExplanation">指定每隔多长时间将备份文件导出到此处：</string>
-    <string name="autoExportWorkoutExplanation">记录新的锻炼后，GPX-export 将保存在这里：</string>
+    <string name="autoExportWorkoutExplanation">记录新的锻炼后，GPX 导出文件将保存在这里：</string>
     <string name="pref_announcements_pace_control_title">速度警报</string>
     <string name="workoutAvgFrequencyLong">平均频率</string>
     <string name="workoutTypePullUps">引体向上</string>
@@ -553,4 +553,106 @@
     <string name="localNetworkPermissionMessage">如果输入的网址指向您网络中的本地计算机，FitoTrack 需要获得 Android 的权限才能访问它。如果该网址是公开可用的互联网地址，您可以忽略此权限请求。</string>
     <string name="localNetworkPermissionDeniedMessage">本地网络访问已被永久拒绝。要授予权限，请打开应用设置。</string>
     <string name="openSettings">打开设置</string>
+
+    <!-- 补充翻译：步数、自动开始、蓝牙、地图与个人资料等 -->
+    <string name="workoutCadence">踏频</string>
+    <string name="workoutAvgCadenceShort">平均踏频</string>
+    <string name="workoutMaxCadence">最大踏频</string>
+    <string name="workoutTypeAuto">自动</string>
+    <plurals name="workoutPedalStroke">
+        <item quantity="other">%d 次踩踏</item>
+    </plurals>
+    <plurals name="workoutRepetition">
+        <item quantity="other">%d 次</item>
+    </plurals>
+    <string name="stepTrackingChannelName">计步服务</string>
+    <string name="stepTrackingChannelDescription">计步功能开启时显示</string>
+    <string name="stepTrackingNotificationTitle">计步中</string>
+    <string name="stepTrackingNotificationText">FitoTrack 正在统计您的步数</string>
+    <plurals name="stepTrackingNotificationSteps">
+        <item quantity="other">今日已走 %d 步</item>
+    </plurals>
+    <string name="tabHome">首页</string>
+    <string name="tabWorkouts">锻炼</string>
+    <string name="tabSteps">步数</string>
+    <string name="stepSettings">计步设置</string>
+    <string name="tabSettings">设置</string>
+    <string name="homeStepsToday">今日步数</string>
+    <string name="homeThisWeekSteps">本周步数</string>
+    <string name="homeLast7DaysSteps">最近 7 天步数</string>
+    <string name="homeThisWeek">本周锻炼</string>
+    <string name="homeLast7DaysWorkouts">最近 7 天锻炼</string>
+    <string name="homeLatestWorkout">最近一次锻炼</string>
+    <string name="homeSeeAll">查看全部</string>
+    <string name="homeActiveLabel">活跃时间</string>
+    <string name="homeDistanceLabel">距离</string>
+    <string name="stepTrackingTitle">计步</string>
+    <string name="stepTrackingRunning">计步中</string>
+    <string name="stepTrackingDescription">开启后将在后台自动统计每日步数。</string>
+    <string name="stepTrackingNotSupported">此设备不支持计步功能。</string>
+    <string name="stepTrackingStart">开始</string>
+    <string name="stepTrackingStop">停止</string>
+    <string name="autoStartRecordingTitle">自动开始锻炼</string>
+    <string name="autoStartRecordingDescription">检测到步数活动明显增加时自动开始锻炼。会增加耗电量。</string>
+    <string name="stepActivityThreshold">自动开始的活动阈值</string>
+    <string name="stepActivityThresholdLow">低</string>
+    <string name="stepActivityThresholdMedium">中</string>
+    <string name="stepActivityThresholdHigh">高</string>
+    <string name="autoStartLocationPermissionExplanation">FitoTrack 需要定位权限才能自动开始并记录锻炼，请在应用设置中授予该权限。</string>
+    <string name="autoStartBackgroundLocationPermissionExplanation">FitoTrack 需要后台定位权限（“始终允许”）才能在应用未打开时自动开始并记录锻炼，请在定位设置中开启。</string>
+    <string name="stepTrackingPromptTitle">计步</string>
+    <string name="stepTrackingPromptMessage">在后台自动统计您的每日步数。</string>
+    <string name="dismiss">关闭</string>
+    <string name="stepGoalProgress">/ 目标 %d 步</string>
+    <string name="dailyStepGoal">每日步数目标</string>
+    <string name="todaySteps">今日步数</string>
+    <string name="stepStatistics">步数统计</string>
+    <string name="activeMinuteStatistics">活跃分钟统计</string>
+    <string name="stepProgressAvgPerDay">日均</string>
+    <string name="stepProgressTotal">总计</string>
+    <string name="today">今天</string>
+    <string name="yesterday">昨天</string>
+    <string name="weekNumberLabel">第 %d 周</string>
+    <string name="selectYear">选择年份</string>
+    <string name="permissionRequiredTitle">需要权限</string>
+    <string name="stepPermissionExplanation">FitoTrack 需要活动识别权限才能统计步数，请在应用设置中授予该权限。</string>
+    <string name="mapTheme">地图主题</string>
+    <string name="currentPace">当前配速</string>
+    <string name="preferencesProfileTitle">个人资料</string>
+    <string name="preferencesProfileSummary">您的个人身体数据</string>
+    <string name="bluetoothDevices">蓝牙设备</string>
+    <string name="lastUsedBluetoothDevice">上次使用的蓝牙设备</string>
+    <string name="connectedBluetoothDevice">已连接的蓝牙设备</string>
+    <string name="pairedBluetoothDevices">已配对的蓝牙设备</string>
+    <string name="otherBluetoothDevices">其他蓝牙设备</string>
+    <string name="showUnnamedBluetoothDevices">显示未命名的蓝牙设备？</string>
+    <string name="bluetoothStrengthStrong">蓝牙信号强</string>
+    <string name="bluetoothStrengthModerate">蓝牙信号中等</string>
+    <string name="bluetoothStrengthWeak">蓝牙信号弱</string>
+    <string name="bluetoothStrengthNone">无蓝牙信号</string>
+    <string name="bluetoothNoSignal">无信号</string>
+    <string name="bluetoothAutoconnect">设备可用时将自动连接</string>
+    <string name="bluetoothErrorTooManyScans">蓝牙扫描启动过于频繁。请等待 30 秒后重试。</string>
+    <string name="bluetoothErrorHardwareExhausted">蓝牙资源已耗尽。请等待 30 秒后重试。</string>
+    <string name="bluetoothErrorUnsupported">此设备不支持蓝牙。</string>
+    <string name="bluetoothErrorOther">无法扫描蓝牙设备。请尝试关闭蓝牙后再重新打开。</string>
+    <string name="bluetoothErrorNoPermission">FitoTrack 需要权限才能扫描附近的蓝牙设备。</string>
+    <string name="bluetoothErrorDisabled">蓝牙已关闭。请开启后重试。</string>
+    <string name="workoutCapabilityTitle">记录方式</string>
+    <string name="workoutCapabilityTimeOnly">仅计时</string>
+    <string name="workoutCapabilityGps">卫星定位记录</string>
+    <string name="workoutCapabilitySteps">计步</string>
+    <string name="workoutCapabilityJumps">计跳跃</string>
+    <string name="workoutCapabilityPushUps">计俯卧撑</string>
+    <string name="workoutCapabilityPullUps">计引体向上</string>
+    <string name="offlineMapRequiresOfflineStyle">将地图类型设为“离线”后才能配置离线地图</string>
+    <string name="autoStartDelayMinutes">分钟</string>
+    <string name="pref_use_system_colors">动态配色（跟随系统）</string>
+    <string name="bearerTokenOptional">登录令牌（可选）</string>
+
+    <string name="amapKeyTitle">高德地图 Key</string>
+    <string name="amapKeySummaryNotSet">未设置（点击填写高德 Web 服务 Key）</string>
+    <string name="amapKeySummarySet">已设置：%1$s</string>
+    <string name="amapKeyDialogHelp">填写在高德开放平台控制台创建的“Web 服务”类型 Key，用于查询当前道路名称。</string>
+    <string name="amapKeyDialogHint">高德 Web 服务 Key</string>
 </resources>

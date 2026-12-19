@@ -680,4 +680,10 @@
     <string name="recording_gps_accurate">GPS · accurate</string>
     <string name="recording_gps_weak">%d sat · weak</string>
     <string name="recording_gps_searching">%d sat · searching</string>
+
+    <string name="amapKeyTitle">AMap Key</string>
+    <string name="amapKeySummaryNotSet">Not set (tap to enter your AMap Web Service key)</string>
+    <string name="amapKeySummarySet">Set: %1$s</string>
+    <string name="amapKeyDialogHelp">Enter the AMap Web Service key created in the AMap Open Platform console. It is used to look up the current road name.</string>
+    <string name="amapKeyDialogHint">AMap Web Service Key</string>
 </resources>
