@@ -22,9 +22,11 @@ import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,6 +65,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -82,17 +85,73 @@ fun RecordingActiveBottomSheet(
     infoSlots: List<InfoSlot>,
     recordingState: RecordingState,
     distanceUnitUtils: DistanceUnitUtils,
+    currentSpeedText: String = "--",
+    collapsed: Boolean = false,
+    onCollapsedChange: (Boolean) -> Unit = {},
     onPauseResume: () -> Unit,
     onStop: () -> Unit,
     onSlotClick: (slot: Int, isLongClick: Boolean) -> Unit,
 ) {
     val navBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val density = LocalDensity.current
+    val dragThreshold = with(density) { 56.dp.toPx() }
+    var dragTotal by remember { mutableStateOf(0f) }
+    val currentCollapsed by rememberUpdatedState(collapsed)
+    val currentOnCollapsedChange by rememberUpdatedState(onCollapsedChange)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .animateContentSize()
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragStart = { dragTotal = 0f },
+                    onVerticalDrag = { change, dragAmount ->
+                        dragTotal += dragAmount
+                        change.consume()
+                    },
+                    onDragEnd = {
+                        if (dragTotal > dragThreshold && !currentCollapsed) {
+                            currentOnCollapsedChange(true)
+                        } else if (dragTotal < -dragThreshold && currentCollapsed) {
+                            currentOnCollapsedChange(false)
+                        }
+                        dragTotal = 0f
+                    },
+                    onDragCancel = { dragTotal = 0f },
+                )
+            }
             .padding(horizontal = 16.dp),
     ) {
+        if (collapsed) {
+            // 收起状态：只显示当前速度，向上滑展开
+            Spacer(modifier = Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .size(width = 40.dp, height = 4.dp)
+                    .background(
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                        RoundedCornerShape(2.dp),
+                    )
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.currentSpeed),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = currentSpeedText,
+                fontSize = 40.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(navBottomPadding + 10.dp))
+        } else {
         Spacer(modifier = Modifier.height(16.dp))
 
         // Elapsed label
@@ -164,6 +223,7 @@ fun RecordingActiveBottomSheet(
 
             // Right: Hold to stop button
             HoldToStopButton(onStop = onStop)
+        }
         }
     }
 }

@@ -24,6 +24,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -120,6 +124,10 @@ fun RideHomeScreen(
     }
 
     var fabExpanded by rememberSaveable { mutableStateOf(false) }
+    // TopAppBar 自带状态栏高度，直接把按钮居中会比标题偏高半个状态栏
+    val statusBarHeight = with(LocalDensity.current) {
+        WindowInsets.statusBars.getTop(this).toDp()
+    }
 
     Scaffold(
         topBar = {
@@ -161,7 +169,9 @@ fun RideHomeScreen(
                 // 顶部标题栏正中间的加号：点开显示原版锻炼菜单
                 IconButton(
                     onClick = { fabExpanded = !fabExpanded },
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .offset(y = statusBarHeight / 2),
                 ) {
                     Icon(
                         imageVector = if (fabExpanded) Icons.Default.Close else Icons.Default.Add,

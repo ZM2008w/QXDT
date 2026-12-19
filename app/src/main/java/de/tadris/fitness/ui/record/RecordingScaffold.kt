@@ -42,7 +42,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
@@ -89,6 +92,10 @@ fun RecordingScaffold(
     val workoutType by vm.currentWorkoutType.collectAsState()
 
     val instance = remember { Instance.getInstance(context) }
+    var statsCollapsed by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(recordingState) {
+        if (recordingState == RecordingState.IDLE) statsCollapsed = false
+    }
 
     val onBack: () -> Unit = {
         if (recordingState == RecordingState.IDLE)
@@ -187,6 +194,9 @@ fun RecordingScaffold(
                         infoSlots = infoSlots,
                         recordingState = recordingState,
                         distanceUnitUtils = instance.distanceUnitUtils,
+                        currentSpeedText = instance.distanceUnitUtils.getSpeed(values.currentSpeed),
+                        collapsed = statsCollapsed,
+                        onCollapsedChange = { statsCollapsed = it },
                         onPauseResume = { vm.toggleManualPause() },
                         onStop = { vm.stop(StopReason.STOP_BUTTON_PRESSED) },
                         onSlotClick = { slot, isLongClick ->
