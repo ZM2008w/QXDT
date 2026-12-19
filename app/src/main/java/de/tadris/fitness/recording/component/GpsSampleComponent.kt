@@ -21,6 +21,7 @@ package de.tadris.fitness.recording.component
 
 import android.location.Location
 import de.tadris.fitness.data.RouteSample
+import de.tadris.fitness.data.WorkoutTypeManager
 import de.tadris.fitness.recording.RecorderService
 import de.tadris.fitness.recording.RecordingState
 import de.tadris.fitness.recording.component.GpsComponent.Companion.locationToLatLong
@@ -42,7 +43,9 @@ class GpsSampleComponent : RecorderServiceComponent {
 
     override fun register(service: RecorderService) {
         this.service = service
-        minDistance = service.stateHolder.workoutType.minDistance
+        val type = service.stateHolder.workoutType
+        // 骑行轨迹：不再按默认10米间隔抽点，每秒定位到的点尽量都存入轨迹，避免拐弯被拉成直线
+        minDistance = if (type.id == WorkoutTypeManager.WORKOUT_TYPE_ID_CYCLING) 1 else type.minDistance
         EventBus.getDefault().register(this)
     }
 

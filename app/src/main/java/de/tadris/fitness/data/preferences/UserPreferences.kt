@@ -55,6 +55,8 @@ class UserPreferences(private val context: Context) : PreferenceProvider {
 
     var amapKey by StringSharedPreference("amapKey", "")
 
+    var amapRoadAnnouncementEnabled by BooleanSharedPreference("amapRoadAnnouncementEnabled", true)
+
     var mapTheme by StringSharedPreference("mapTheme", "light")
 
     var trackStyle by StringSharedPreference("trackStyle", "purple_rain")

@@ -686,4 +686,7 @@
     <string name="amapKeySummarySet">Set: %1$s</string>
     <string name="amapKeyDialogHelp">Enter the AMap Web Service key created in the AMap Open Platform console. It is used to look up the current road name.</string>
     <string name="amapKeyDialogHint">AMap Web Service Key</string>
+
+    <string name="amapRoadAnnouncementTitle">Announce road names</string>
+    <string name="amapRoadAnnouncementSummary">While cycling, announce the current road, passed intersections and distance</string>
 </resources>

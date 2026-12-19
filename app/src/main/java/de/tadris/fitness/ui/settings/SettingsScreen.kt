@@ -65,6 +65,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val prefs = remember { Instance.getInstance(context).userPreferences }
     var amapKey by remember { mutableStateOf(prefs.amapKey) }
+    var roadAnnouncementEnabled by remember { mutableStateOf(prefs.amapRoadAnnouncementEnabled) }
     var showAmapKeyDialog by remember { mutableStateOf(false) }
     var amapKeyInput by remember { mutableStateOf(amapKey) }
 
@@ -158,6 +159,17 @@ fun SettingsScreen(
                     onClick = {
                         amapKeyInput = amapKey
                         showAmapKeyDialog = true
+                    },
+                )
+            }
+            item {
+                SwitchSettingsItem(
+                    title = stringResource(R.string.amapRoadAnnouncementTitle),
+                    supporting = stringResource(R.string.amapRoadAnnouncementSummary),
+                    checked = roadAnnouncementEnabled,
+                    onCheckedChange = {
+                        roadAnnouncementEnabled = it
+                        prefs.amapRoadAnnouncementEnabled = it
                     },
                 )
             }

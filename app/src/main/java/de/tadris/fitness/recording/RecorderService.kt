@@ -33,6 +33,7 @@ import de.tadris.fitness.data.WorkoutCapability
 import de.tadris.fitness.data.WorkoutTypeManager
 import de.tadris.fitness.recording.autostart.AutoStartComponent
 import de.tadris.fitness.recording.autostart.AutoStartStateEvent
+import de.tadris.fitness.recording.component.AmapRoadAnnouncementComponent
 import de.tadris.fitness.recording.component.AnnouncementComponent
 import de.tadris.fitness.recording.component.AutoPauseComponent
 import de.tadris.fitness.recording.component.AutoStopBackgroundRecordingsComponent
@@ -224,6 +225,9 @@ class RecorderService : Service() {
             startComponent(RepetitionSampleComponent())
         }
         startComponent(AnnouncementComponent())
+        if (workoutType.hasCapability(WorkoutCapability.GPS)) {
+            startComponent(AmapRoadAnnouncementComponent())
+        }
         startComponent(HeartRateComponent())
         startComponent(HeartRateSampleComponent())
     }

@@ -655,4 +655,7 @@
     <string name="amapKeySummarySet">已设置：%1$s</string>
     <string name="amapKeyDialogHelp">填写在高德开放平台控制台创建的“Web 服务”类型 Key，用于查询当前道路名称。</string>
     <string name="amapKeyDialogHint">高德 Web 服务 Key</string>
+
+    <string name="amapRoadAnnouncementTitle">语音播报路名</string>
+    <string name="amapRoadAnnouncementSummary">骑行时播报当前道路、已通过路口和已骑距离</string>
 </resources>

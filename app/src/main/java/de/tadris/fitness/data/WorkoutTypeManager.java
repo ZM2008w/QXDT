@@ -150,7 +150,7 @@ public class WorkoutTypeManager {
                         -1, CAP_GPS_STEPS, R.plurals.workoutStep),
                 new WorkoutType(WORKOUT_TYPE_ID_CYCLING,
                         context.getString(R.string.workoutTypeCycling),
-                        10,
+                        1,
                         context.getResources().getColor(R.color.colorPrimaryBicycling),
                         Icon.CYCLING.name,
                         -1, CAP_GPS_STEPS, R.plurals.workoutPedalStroke),

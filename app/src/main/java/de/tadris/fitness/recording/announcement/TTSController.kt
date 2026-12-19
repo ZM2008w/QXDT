@@ -37,7 +37,11 @@ import java.util.Locale
 import java.util.Timer
 import java.util.TimerTask
 
-class TTSController(private val context: Context, val id: String = DEFAULT_TTS_CONTROLLER_ID) {
+class TTSController(
+    private val context: Context,
+    val id: String = DEFAULT_TTS_CONTROLLER_ID,
+    private val ignoreAnnouncementMode: Boolean = false,
+) {
 
     companion object {
 
@@ -81,7 +85,7 @@ class TTSController(private val context: Context, val id: String = DEFAULT_TTS_C
             // Cannot speak
             return
         }
-        if (currentMode == AnnouncementMode.HEADPHONES && !isHeadsetOn) {
+        if (!ignoreAnnouncementMode && currentMode == AnnouncementMode.HEADPHONES && !isHeadsetOn) {
             // Not allowed to speak
             return
         }
