@@ -1,0 +1,28 @@
+FitoTrack 16.3 骑行地图首页改版说明
+====================================
+
+本次改动目标：
+1. 打开软件直接进入“骑行”地图首页，不再先显示“锻炼”列表。
+2. 顶部为绿色“骑行”标题栏；左侧菜单进入锻炼记录，右侧保留统计、设置入口。
+3. 地图铺满页面，屏幕正中间悬浮绿色圆形自行车按钮。
+4. 点击自行车按钮后申请定位权限，进入骑行记录页并自动开始记录。
+
+改动文件：
+- app/src/main/java/de/tadris/fitness/ui/dashboard/RideHomeScreen.kt（新增，地图首页与悬浮骑行按钮）
+- app/src/main/java/de/tadris/fitness/ui/navigation/AppNavigation.kt（启动页改为 RideHome，Recording 路由增加 autoStart）
+- app/src/main/java/de/tadris/fitness/ui/record/RecordingRoute.kt（传递 autoStart）
+- app/src/main/java/de/tadris/fitness/ui/record/GpsRecordingRoute.kt（定位权限通过、服务启动后自动调用 vm.start）
+- app/src/main/java/de/tadris/fitness/ui/record/GpsRecordingViewModel.kt（暴露 serviceStarted 状态）
+- app/src/main/java/de/tadris/fitness/ui/record/RecordingMapView.kt（首页地图首次定位后自动居中）
+- .github/workflows/build-apk.yml（GitHub Actions 自动编译 debug APK）
+
+地图说明：
+- 仍然使用 FitoTrack 自带 Mapsforge 地图引擎，没有更换成高德/天地图。
+- 要地图快，请在 FitoTrack“设置 → 界面 → 地图类型”选“离线”，并配置好存放 .map 文件的“地图目录”（例如 shaanxi.map）。
+- 以后有天地图 tk，可以再在 MapManager/瓦片源中增加国内天地图源。
+
+GitHub 打包：
+- 新建 GitHub 仓库，把解压后的全部内容上传。
+- 进入 Actions 标签，选择 “Build APK” → Run workflow。
+- 完成后在该次运行页面底部下载 Artifacts：FitoTrack-骑行地图首页-debug。
+- debug 版包名带 .debug 后缀，可以与原版 FitoTrack 同时安装。
