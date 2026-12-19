@@ -7,35 +7,117 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Prepare source
+        shell: bash
+        run: |
+          echo "===== 仓库根目录 ====="
+          ls -la "$GITHUB_WORKSPACE"
+          python3 - <<'PY'
+          import os, sys, zipfile, shutil
+          from pathlib import Path
+
+          ws = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+
+          def set_root(root):
+              print("PROJECT_ROOT =", root)
+              with Path(os.environ["GITHUB_ENV"]).open("a", encoding="utf-8") as f:
+                  f.write("PROJECT_ROOT=" + str(root) + "\n")
+
+          # 1. 仓库根目录已经是解压后的源码
+          if (ws / "settings.gradle").is_file():
+              set_root(ws)
+              sys.exit(0)
+
+          # 2. 仓库里某个子目录已经是解压后的源码
+          for p in ws.rglob("settings.gradle"):
+              if ".git" in p.parts or "_src" in p.parts:
+                  continue
+              set_root(p.parent)
+              sys.exit(0)
+
+          # 3. 还没解压：找 zip 并用 Python 解压（兼容中文文件名）
+          zips = [p for p in ws.rglob("*.zip") if p.is_file() and ".git" not in p.parts and "_src" not in p.parts]
+          preferred = ws / "FitoTrack_16.3_骑行地图首页改版_源码.zip"
+          if preferred.is_file():
+              zips = [preferred] + [p for p in zips if p != preferred]
+          print("找到的 zip：", [str(p) for p in zips])
+          if not zips:
+              print("错误：没有找到 settings.gradle，也没有找到源码 zip")
+              sys.exit(1)
+
+          dest = ws / "_src"
+          shutil.rmtree(dest, ignore_errors=True)
+          last_error = None
+          for zpath in zips:
+              print("尝试解压：", zpath.name, zpath.stat().st_size, "字节")
+              try:
+                  shutil.rmtree(dest, ignore_errors=True)
+                  dest.mkdir(parents=True, exist_ok=True)
+                  with zipfile.ZipFile(zpath, "r") as zf:
+                      bad = zf.testzip()
+                      if bad is not None:
+                          raise RuntimeError("压缩包损坏：" + str(bad))
+                      zf.extractall(dest)
+                  found = sorted(dest.rglob("settings.gradle"))
+                  if found:
+                      set_root(found[0].parent)
+                      sys.exit(0)
+                  print("解压完成但里面没有 settings.gradle")
+              except Exception as e:
+                  last_error = e
+                  print("解压失败：", repr(e))
+
+          print("所有 zip 都解压失败：", repr(last_error))
+          sys.exit(1)
+          PY
+
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android platform
+      - name: Set up Android SDK without setup-android action
+        shell: bash
         run: |
-          yes | sdkmanager "platforms;android-37"
-          yes | sdkmanager "build-tools;37.0.0" || true
-          yes | sdkmanager "build-tools;36.0.0" || true
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "SDK_ROOT=$SDK_ROOT"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER=$(find "$SDK_ROOT" -path "*/cmdline-tools/*/bin/sdkmanager" -type f 2>/dev/null | sort -V | tail -n 1)
+          echo "SDKMANAGER=$SDKMANAGER"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "错误：找不到 sdkmanager"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses > /tmp/android-licenses.log 2>&1 || true
+          yes | "$SDKMANAGER" "platforms;android-37" || true
+          yes | "$SDKMANAGER" "build-tools;37.0.0" || true
+          yes | "$SDKMANAGER" "build-tools;36.0.0" || true
+          echo "已安装 platforms:"
+          ls "$SDK_ROOT/platforms" || true
+          echo "已安装 build-tools:"
+          ls "$SDK_ROOT/build-tools" || true
 
       - name: Build debug APK
+        shell: bash
         run: |
+          echo "使用源码目录：$PROJECT_ROOT"
+          cd "$PROJECT_ROOT"
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/dist/"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: FitoTrack-骑行地图首页-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: dist/*.apk
           if-no-files-found: error
