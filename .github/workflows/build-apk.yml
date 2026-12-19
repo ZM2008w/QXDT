@@ -113,6 +113,9 @@ jobs:
           cd "$PROJECT_ROOT"
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
+          APK_FILE=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
+          echo "APK 里的原生库架构："
+          unzip -l "$APK_FILE" | grep -E 'lib/' || echo "（没有原生库）"
           mkdir -p "$GITHUB_WORKSPACE/dist"
           cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/dist/"
 
