@@ -38,6 +38,44 @@ jobs:
           Path("/tmp/project_root.txt").write_text(str(root), encoding="utf-8")
 
           files = {
+          'app/build.gradle': (
+            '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'
+          ),
           'app/src/main/java/de/tadris/fitness/ui/dashboard/RideHomeScreen.kt': (
             'H4sIAAAAAAACA+Vb3W8bxxF/51+x0dMxZc6yHaStEMemKMpRQn2AVORHYXm3JDc+3l73lpIYx0CRtuh3gwINEgQFkrQFWhSIUaBF'
             '0zYff01lWU/5Fzqzt0feJ3lU3DZo+UDx7mZmZ2dnZ34ze7r2bI08S1oimEo+HCliOXVyY/3GC+QV6vs8JD1nxHifkRdf19d3FHUl'
@@ -674,6 +712,7 @@ jobs:
           git -C "$GITHUB_WORKSPACE" config user.name "github-actions[bot]"
           git -C "$GITHUB_WORKSPACE" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C "$GITHUB_WORKSPACE" add \
+            "$PROJECT_ROOT/app/build.gradle" \
             "$PROJECT_ROOT/app/src/main/java/de/tadris/fitness/ui/dashboard/RideHomeScreen.kt" \
             "$PROJECT_ROOT/app/src/main/java/de/tadris/fitness/ui/navigation/AppNavigation.kt" \
             "$PROJECT_ROOT/app/src/main/java/de/tadris/fitness/data/preferences/UserPreferences.kt" \
@@ -688,7 +727,7 @@ jobs:
           if git -C "$GITHUB_WORKSPACE" diff --cached --quiet; then
             echo "这些文件已经是补丁版本，没有产生新改动。"
           else
-            git -C "$GITHUB_WORKSPACE" commit -m "恢复骑行轨迹10米采样，保留路名播报和高德Key设置"
+            git -C "$GITHUB_WORKSPACE" commit -m "限制只构建arm64-v8a，保留路名播报和高德Key设置"
             git -C "$GITHUB_WORKSPACE" push origin "HEAD:${GITHUB_REF_NAME}"
             echo "补丁已提交到 ${GITHUB_REF_NAME} 分支。"
             echo "本工作流只打补丁，不会自动构建；需要 APK 时请手动运行：2. 构建 APK（手动）。"
