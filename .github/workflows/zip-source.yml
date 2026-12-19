@@ -1,0 +1,148 @@
+# 把仓库里的源码压缩包解压成真实文件并提交
+# 用法：先用 GitHub 网页把 zip 传进仓库（Add file → Upload files），再跑这个 workflow
+# 需要 Read and write 权限
+
+name: 解压源码包
+
+on:
+  workflow_dispatch:
+    inputs:
+      zip_path:
+        description: "仓库里的压缩包路径（默认 FitoTrack.zip）"
+        required: true
+        default: "FitoTrack.zip"
+      target:
+        description: "解压到哪个目录，根目录填 ."
+        required: true
+        default: "."
+      delete_zip:
+        description: "解压成功后删掉压缩包（true/false）"
+        required: true
+        default: "true"
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    name: 解压并提交
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 解压并覆盖
+        env:
+          ZIP_PATH: ${{ inputs.zip_path }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, zipfile, pathlib, shutil, sys
+
+          zp = os.environ["ZIP_PATH"].strip()
+          target = os.environ["TARGET"].strip() or "."
+          if not os.path.isfile(zp):
+              sys.exit("压缩包不存在：%s —— 先用 Add file → Upload files 把它传到仓库" % zp)
+
+          size = os.path.getsize(zp)
+          print("压缩包：%s（%.2f MB）" % (zp, size / 1048576.0))
+
+          dest = pathlib.Path("/tmp/unzip_out")
+          if dest.exists():
+              shutil.rmtree(dest)
+          dest.mkdir(parents=True)
+
+          names = []
+          skipped = []
+          with zipfile.ZipFile(zp) as z:
+              for info in z.infolist():
+                  name = info.filename.replace("\\", "/")
+                  # 安卓文件管理器打的包常是 GBK 编码，这里兜一下
+                  if not (info.flag_bits & 0x800):
+                      try:
+                          name = name.encode("cp437").decode("gbk")
+                      except Exception:
+                          pass
+                  name = name.replace("\\", "/")
+                  if name.endswith("/"):
+                      continue
+                  if name.startswith("/") or ".." in name.split("/"):
+                      skipped.append(name)
+                      continue
+                  p = dest / name
+                  p.parent.mkdir(parents=True, exist_ok=True)
+                  with z.open(info) as f, open(p, "wb") as o:
+                      shutil.copyfileobj(f, o)
+                  names.append(name)
+
+          if not names:
+              sys.exit("压缩包里一个文件都没有，确认是不是把整个文件夹压成了空包")
+          print("解压出 %d 个文件" % len(names))
+          if skipped:
+              print("跳过可疑路径 %d 个：%s" % (len(skipped), ", ".join(skipped[:5])))
+
+          # 如果只有一个顶层目录，说明是「压了文件夹」，自动剥掉
+          tops = {n.split("/")[0] for n in names}
+          src = dest
+          if len(tops) == 1:
+              only = tops.pop()
+              if all(n.startswith(only + "/") for n in names) and (dest / only).is_dir():
+                  src = dest / only
+                  print("检测到单一顶层目录「%s」，已剥掉" % only)
+
+          root = pathlib.Path(target).resolve()
+          copied, added, changed = 0, [], []
+          for p in sorted(src.rglob("*")):
+              if not p.is_file():
+                  continue
+              rel = p.relative_to(src)
+              if rel.parts[0] == ".git":
+                  continue
+              d = root / rel
+              d.parent.mkdir(parents=True, exist_ok=True)
+              new_bytes = p.read_bytes()
+              if d.exists():
+                  if d.read_bytes() == new_bytes:
+                      continue
+                  changed.append(str(rel))
+              else:
+                  added.append(str(rel))
+              shutil.copy2(p, d)
+              copied += 1
+
+          print("新增 %d 个文件" % len(added))
+          for n in added[:30]:
+              print("  + " + n)
+          print("覆盖 %d 个文件" % len(changed))
+          for n in changed[:30]:
+              print("  ~ " + n)
+          if copied > 30:
+              print("  ……（其余 %d 个省略）" % (copied - 30))
+          PY
+
+      - name: 删除压缩包
+        if: ${{ inputs.delete_zip == 'true' }}
+        env:
+          ZIP_PATH: ${{ inputs.zip_path }}
+        run: |
+          if [ -f "$ZIP_PATH" ]; then rm -f "$ZIP_PATH"; echo "已删除 $ZIP_PATH"; fi
+
+      - name: 提交并推送
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "没有改动 —— 压缩包内容和仓库里现有文件完全一样"
+            exit 0
+          fi
+          git diff --cached --stat | tail -30
+          git commit -m "从压缩包解压源码：${{ inputs.zip_path }}"
+          git push origin HEAD || {
+            echo "::error::推送失败：Settings → Actions → General → Workflow permissions 改成 Read and write permissions 后重跑"
+            exit 1
+          }
