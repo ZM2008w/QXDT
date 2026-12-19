@@ -42,6 +42,11 @@ android {
         versionCode 1630
         versionName "16.3"
         testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"
+
+        // 只保留一加 Ace 3 Pro 使用的 64 位 arm64-v8a 原生库，去掉其它架构
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
     }
     buildTypes {
         release {
