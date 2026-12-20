@@ -51,9 +51,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.tadris.fitness.R
 
-private const val SECTION_INTERFACE = "interface"
-private const val SECTION_WORKOUTS = "workouts"
-private const val SECTION_DATA = "data"
 private const val SECTION_OTHER = "other"
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,12 +66,10 @@ fun SettingsScreen(
     onNavigateToAbout: () -> Unit = {},
 ) {
     var openSection by rememberSaveable { mutableStateOf<String?>(null) }
-    val sectionTitle = when (openSection) {
-        SECTION_INTERFACE -> stringResource(R.string.settingsGroupInterface)
-        SECTION_WORKOUTS -> stringResource(R.string.settingsGroupWorkouts)
-        SECTION_DATA -> stringResource(R.string.settingsGroupData)
-        SECTION_OTHER -> stringResource(R.string.settingsGroupOther)
-        else -> stringResource(R.string.settings)
+    val sectionTitle = if (openSection == SECTION_OTHER) {
+        stringResource(R.string.settingsGroupOther)
+    } else {
+        stringResource(R.string.settings)
     }
 
     BackHandler(enabled = openSection != null) {
@@ -117,7 +112,7 @@ fun SettingsScreen(
                             title = stringResource(R.string.settingsGroupInterface),
                             supporting = stringResource(R.string.settingsGroupInterfaceSummary),
                             icon = { SettingsIcon(painterResource(R.drawable.ic_palette), SettingsTeal) },
-                            onClick = { openSection = SECTION_INTERFACE },
+                            onClick = onNavigateToInterfaceSettings,
                         )
                     }
                     item {
@@ -125,7 +120,7 @@ fun SettingsScreen(
                             title = stringResource(R.string.settingsGroupWorkouts),
                             supporting = stringResource(R.string.settingsGroupWorkoutsSummary),
                             icon = { SettingsIcon(painterResource(R.drawable.ic_walk), SettingsGreen) },
-                            onClick = { openSection = SECTION_WORKOUTS },
+                            onClick = onNavigateToRecordingSettings,
                         )
                     }
                     item {
@@ -133,7 +128,7 @@ fun SettingsScreen(
                             title = stringResource(R.string.settingsGroupData),
                             supporting = stringResource(R.string.settingsGroupDataSummary),
                             icon = { SettingsIcon(painterResource(R.drawable.ic_database), SettingsBlue) },
-                            onClick = { openSection = SECTION_DATA },
+                            onClick = onNavigateToBackupSettings,
                         )
                     }
                     item {
@@ -145,52 +140,8 @@ fun SettingsScreen(
                         )
                     }
                 } else {
-                    when (openSection) {
-                        SECTION_INTERFACE -> item {
-                            SettingsGroup {
-                                ClickableSettingsItem(
-                                    title = stringResource(R.string.preferencesUserInterfaceTitle),
-                                    supporting = stringResource(R.string.preferencesUserInterfaceSummary),
-                                    icon = { SettingsIcon(painterResource(R.drawable.ic_palette), SettingsTeal) },
-                                    trailing = { CategoryChevron() },
-                                    onClick = onNavigateToInterfaceSettings,
-                                )
-                            }
-                        }
-                        SECTION_WORKOUTS -> item {
-                            SettingsGroup {
-                                ClickableSettingsItem(
-                                    title = stringResource(R.string.preferencesRecordingTitle),
-                                    supporting = stringResource(R.string.preferencesRecordingSummary),
-                                    icon = { SettingsIcon(painterResource(R.drawable.ic_walk), SettingsGreen) },
-                                    onClick = onNavigateToRecordingSettings,
-                                )
-                                SettingsDivider()
-                                ClickableSettingsItem(
-                                    title = stringResource(R.string.stepTrackingTitle),
-                                    supporting = stringResource(R.string.stepTrackingDescription),
-                                    icon = { SettingsIcon(painterResource(R.drawable.ic_steps), SettingsGreen) },
-                                    onClick = onNavigateToStepTracking,
-                                )
-                                SettingsDivider()
-                                ClickableSettingsItem(
-                                    title = stringResource(R.string.customWorkoutTypesTitle),
-                                    icon = { SettingsIcon(painterResource(R.drawable.ic_list), SettingsGreen) },
-                                    onClick = onNavigateToWorkoutTypes,
-                                )
-                            }
-                        }
-                        SECTION_DATA -> item {
-                            SettingsGroup {
-                                ClickableSettingsItem(
-                                    title = stringResource(R.string.preferencesBackupTitle),
-                                    supporting = stringResource(R.string.preferencesBackupSummary),
-                                    icon = { SettingsIcon(painterResource(R.drawable.ic_database), SettingsBlue) },
-                                    onClick = onNavigateToBackupSettings,
-                                )
-                            }
-                        }
-                        SECTION_OTHER -> item {
+                    if (openSection == SECTION_OTHER) {
+                        item {
                             SettingsGroup {
                                 ClickableSettingsItem(
                                     title = stringResource(R.string.aboutTitle),

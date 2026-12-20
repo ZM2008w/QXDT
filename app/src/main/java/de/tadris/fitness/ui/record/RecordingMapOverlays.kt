@@ -55,37 +55,16 @@ fun RecordingTopOverlay(
     gpsState: GpsState,
     canStart: Boolean,
     hrConnectionState: HeartRateComponent.HeartRateConnectionState,
-    onBack: () -> Unit,
-    onChooseBluetooth: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier) {
-        // Back pill button — CenterStart
-        MapPillButton(
-            modifier = Modifier.align(Alignment.CenterStart),
-            onClick = onBack,
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = null,
-            )
-        }
-
-        // Status pill — Center
+        // 只保留中间状态胶囊；左上返回和右上蓝牙已去掉
         StatusPill(
             recordingState = recordingState,
             gpsState = gpsState,
             canStart = canStart,
             modifier = Modifier.align(Alignment.Center),
         )
-
-        // HR pill button — CenterEnd
-        MapPillButton(
-            modifier = Modifier.align(Alignment.CenterEnd),
-            onClick = onChooseBluetooth,
-        ) {
-            HrStatusIcon(hrConnectionState)
-        }
     }
 }
 

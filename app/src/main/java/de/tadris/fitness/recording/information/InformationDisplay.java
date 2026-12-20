@@ -57,10 +57,15 @@ public class InformationDisplay {
             String displayedText = information.getDisplayedText(values);
             String number = displayedText;
             String unit = "";
-            int space = displayedText.lastIndexOf(' ');
-            if (space > 0 && space < displayedText.length() - 1) {
-                number = displayedText.substring(0, space);
-                unit = displayedText.substring(space + 1);
+            if ("pause_duration".equals(information.getId())) {
+                // 休息时间卡片上只显示分钟数；点开弹窗仍显示完整的时:分:秒
+                number = String.valueOf(values.getPauseDuration() / 1000L / 60L);
+            } else {
+                int space = displayedText.lastIndexOf(' ');
+                if (space > 0 && space < displayedText.length() - 1) {
+                    number = displayedText.substring(0, space);
+                    unit = displayedText.substring(space + 1);
+                }
             }
             return new DisplaySlot(slot, getShortTitle(information), number, fullTitle, unit, displayedText);
         } else {

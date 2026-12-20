@@ -98,10 +98,10 @@ fun RecordingScaffold(
     }
 
     val onBack: () -> Unit = {
-        if (recordingState == RecordingState.IDLE)
+        // 准备阶段可以正常返回；开始记录后拦截系统返回/侧滑返回，只能用长按圆圈结束
+        if (recordingState == RecordingState.IDLE) {
             vm.finish()
-        else
-            vm.requestStopConfirmation()
+        }
     }
 
     BackHandler(onBack = onBack)
@@ -144,8 +144,6 @@ fun RecordingScaffold(
                 gpsState = gpsState,
                 canStart = canStart,
                 hrConnectionState = hrConnectionState,
-                onBack = onBack,
-                onChooseBluetooth = { vm.requestChooseBluetoothDevice() },
             )
 
             mapOverlays()
@@ -158,7 +156,8 @@ fun RecordingScaffold(
         }
 
         Surface(
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 10.dp),
+            shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 2.dp,
             shadowElevation = 10.dp,

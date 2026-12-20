@@ -62,6 +62,8 @@ fun RecordingSettingsScreen(
     onBack: () -> Unit,
     onNavigateToVoiceAnnouncements: () -> Unit = {},
     onNavigateToIntervalSets: () -> Unit = {},
+    onNavigateToStepTracking: () -> Unit = {},
+    onNavigateToWorkoutTypes: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val prefs = remember { Instance.getInstance(context).userPreferences }
@@ -185,6 +187,22 @@ fun RecordingSettingsScreen(
                     supporting = stringResource(R.string.intervalsIncludePauseSummary),
                     checked = intervalsIncludePauses,
                     onCheckedChange = { intervalsIncludePauses = it; prefs.intervalsIncludePauses = it },
+                )
+            }
+            item {
+                SettingsCategory(title = stringResource(R.string.settingsGroupWorkouts))
+            }
+            item {
+                ClickableSettingsItem(
+                    title = stringResource(R.string.stepTrackingTitle),
+                    supporting = stringResource(R.string.stepTrackingDescription),
+                    onClick = onNavigateToStepTracking,
+                )
+            }
+            item {
+                ClickableSettingsItem(
+                    title = stringResource(R.string.customWorkoutTypesTitle),
+                    onClick = onNavigateToWorkoutTypes,
                 )
             }
         }

@@ -247,7 +247,7 @@ fun PreStartBottomSheet(
             )
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         // 中间：热量 + 长按开始大圆按钮 + 爬升
         Row(
@@ -265,7 +265,7 @@ fun PreStartBottomSheet(
                 color = RecordingGreen,
                 onHold = onStart,
                 diameter = 120.dp,
-                holdMillis = 1500L,
+                holdMillis = 1000L,
             ) {
                 Text(
                     text = stringResource(R.string.circleStartLabel),
@@ -294,7 +294,7 @@ fun PreStartBottomSheet(
         ) {
             Text(
                 text = distanceUnitUtils.getHourMinuteSecondTime(values.activeDuration),
-                fontSize = 30.sp,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Normal,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -408,7 +408,7 @@ fun HoldActionCircle(
     onHold: () -> Unit,
     modifier: Modifier = Modifier,
     diameter: Dp = 120.dp,
-    holdMillis: Long = 1500L,
+    holdMillis: Long = 1000L,
     ringColor: Color = Color.White,
     content: @Composable ColumnScope.() -> Unit,
 ) {

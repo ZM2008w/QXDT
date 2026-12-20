@@ -322,6 +322,12 @@ fun AppNavigation(
                 onNavigateToIntervalSets = {
                     navController.navigate(Route.ManageIntervalSets)
                 },
+                onNavigateToStepTracking = {
+                    navController.navigate(Route.StepsOverview)
+                },
+                onNavigateToWorkoutTypes = {
+                    navController.navigate(Route.ManageWorkoutTypes)
+                },
             )
         }
         composable<Route.ManageIntervalSets> {

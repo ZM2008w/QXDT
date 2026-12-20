@@ -209,9 +209,9 @@ fun RecordingActiveBottomSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // 中间：热量 + 显示总里程的大圆按钮（长按 3 秒停止）+ 爬升
+            // 中间：热量 + 暂停大圆按钮（长按 2 秒结束）+ 爬升
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -227,7 +227,7 @@ fun RecordingActiveBottomSheet(
                     color = RecordingGreen,
                     onHold = onStop,
                     diameter = 120.dp,
-                    holdMillis = 3000L,
+                    holdMillis = 2000L,
                 ) {
                     Text(
                         text = stringResource(R.string.circlePauseLabel),
@@ -257,7 +257,7 @@ fun RecordingActiveBottomSheet(
             ) {
                 Text(
                     text = distanceUnitUtils.getHourMinuteSecondTime(activeDuration),
-                    fontSize = 30.sp,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.Normal,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
