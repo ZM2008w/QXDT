@@ -64,3 +64,5 @@
 -dontwarn com.amap.api.**
 -dontwarn com.autonavi.**
 -dontwarn com.amap.apis.**
+-dontwarn com.amap.ams.**
+-dontwarn com.amap.location.**
