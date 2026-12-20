@@ -58,10 +58,10 @@ object AmapMapSupport {
             val appContext = context.applicationContext
             MapsInitializer.updatePrivacyShow(appContext, true, true)
             MapsInitializer.updatePrivacyAgree(appContext, true)
+            // 按高德文档：在初始化地图/下载离线地图前先设置独立存储目录
+            MapsInitializer.sdcardDir = File(appContext.filesDir, "amap").apply { mkdirs() }.absolutePath
             // 先 initialize 记下应用上下文，再 setApiKey，保证 SDK 内部能保存 Key
             MapsInitializer.initialize(appContext)
-            // 存到应用自己的目录，避免 Android 11+ 分区存储导致离线包下载失败
-            MapsInitializer.sdcardDir = File(appContext.filesDir, "amap").apply { mkdirs() }.absolutePath
             MapsInitializer.setApiKey(trimmed)
             initializedKey = trimmed
             Log.i(TAG, "高德地图 SDK 初始化完成，版本=${MapsInitializer.getVersion()}")
@@ -115,10 +115,24 @@ object AmapMapSupport {
         }
     }
 
+    /** 调用高德 SDK 自己的算法生成它实际发给服务器的安全码（SHA1:包名）。 */
+    private fun sdkScode(context: Context): String {
+        return try {
+            val clazz = Class.forName("com.amap.api.col.3sl.il")
+            val value = clazz.getMethod("e", Context::class.java).invoke(null, context) as? String
+            value?.takeIf { it.isNotBlank() } ?: "未生成"
+        } catch (t: Throwable) {
+            "读取失败（${t.javaClass.simpleName}）"
+        }
+    }
+
     fun buildDiagnostic(context: Context, key: String): String {
+        val debuggable = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
         val sb = StringBuilder()
         sb.appendLine("当前包名：${context.packageName}")
         sb.appendLine("签名SHA1：${signatureSha1(context)}")
+        sb.appendLine("高德SDK安全码：${sdkScode(context)}")
+        sb.appendLine("安装包类型：${if (debuggable) "调试版（高德校验调试版SHA1）" else "正式版（高德校验发布版SHA1）"}")
         sb.appendLine("高德SDK版本：${MapsInitializer.getVersion()}")
         sb.appendLine("Android平台Key：${if (key.isBlank()) "未填写" else "已填写（${key.trim().length}位）"}")
         sb.appendLine("高德鉴权状态：${lastAuthDiagnostic()}")
