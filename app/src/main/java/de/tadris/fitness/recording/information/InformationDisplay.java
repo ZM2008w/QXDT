@@ -49,7 +49,7 @@ public class InformationDisplay {
         } catch (RecordingScreenInformationPreferences.UnknownModeException e) {
             e.printStackTrace();
             // Should never happen as long as getPreferenceMode() returns "gps", "indoor" or "time_only"
-            return new DisplaySlot(slot, "ERR", "ERR");
+            return new DisplaySlot(slot, "ERR", "ERR", "ERR", "", "ERR");
         }
         RecordingInformation information = manager.getInformationById(informationId);
         if (information != null) {
