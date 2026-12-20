@@ -107,8 +107,8 @@ dependencies {
     implementation "com.github.mapsforge.mapsforge:mapsforge-map-android:$mapsforge_version"
     implementation 'com.caverock:androidsvg:1.4'
 
-    // 高德 3D 地图 SDK（10.1.700，低于 11.0 的离线地图版本）
-    implementation 'com.amap.api:3dmap-location-search:10.1.700_loc6.5.1_sea9.7.4'
+    // 高德 3D 地图 SDK（11.3.100，高于 11.0 的版本，试验离线地图）
+    implementation 'com.amap.api:3dmap-location-search:11.3.100_loc11.3.101_sea9.8.1'
 
     // UI
     implementation 'com.github.PhilJay:MPAndroidChart:v3.1.0'

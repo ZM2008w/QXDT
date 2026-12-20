@@ -60,5 +60,7 @@
 # 高德 3D 地图 SDK（反射、JNI、离线地图管理界面）
 -keep class com.amap.api.** { *; }
 -keep class com.autonavi.** { *; }
+-keep class com.amap.apis.** { *; }
 -dontwarn com.amap.api.**
 -dontwarn com.autonavi.**
+-dontwarn com.amap.apis.**

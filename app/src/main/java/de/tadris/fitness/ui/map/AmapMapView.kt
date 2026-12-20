@@ -60,7 +60,8 @@ object AmapMapSupport {
             MapsInitializer.updatePrivacyAgree(appContext, true)
             // 按高德文档：在初始化地图/下载离线地图前先设置独立存储目录
             MapsInitializer.sdcardDir = File(appContext.filesDir, "amap").apply { mkdirs() }.absolutePath
-            // 先 initialize 记下应用上下文，再 setApiKey，保证 SDK 内部能保存 Key
+            // 高德要求 setApiKey 必须在 SDK 初始化之前；initialize 后再设一次，让 SDK 用应用上下文持久化保存
+            MapsInitializer.setApiKey(trimmed)
             MapsInitializer.initialize(appContext)
             MapsInitializer.setApiKey(trimmed)
             initializedKey = trimmed
@@ -99,31 +100,39 @@ object AmapMapSupport {
         }
     }
 
-    /** 读取高德 SDK 最近一次鉴权结果（固定版本 10.1.700 内部字段）。 */
+    /** 读取高德 SDK 最近一次鉴权结果（兼容 10.x 和 11.x 的内部字段）。 */
     fun lastAuthDiagnostic(): String {
-        return try {
-            val clazz = Class.forName("com.amap.api.col.3sl.im")
-            val status = clazz.getField("a").getInt(null)
-            val message = (clazz.getField("b").get(null) as? String).orEmpty()
-            when (status) {
-                1 -> "已通过"
-                0 -> "未通过${if (message.isBlank()) "（无返回说明）" else "：$message"}"
-                else -> "尚未完成${if (message.isBlank()) "" else "：$message"}"
+        for (className in listOf("com.amap.api.col.3sl.im", "com.amap.api.col.3sl.o9")) {
+            try {
+                val clazz = Class.forName(className)
+                val status = clazz.getField("a").getInt(null)
+                val message = (clazz.getField("b").get(null) as? String).orEmpty()
+                return when (status) {
+                    1 -> "已通过"
+                    0 -> "未通过${if (message.isBlank()) "（无返回说明）" else "：$message"}"
+                    else -> "尚未完成${if (message.isBlank()) "" else "：$message"}"
+                }
+            } catch (_: Throwable) {
             }
-        } catch (t: Throwable) {
-            "暂时读不到（${t.javaClass.simpleName}）"
         }
+        return "暂时读不到"
     }
 
     /** 调用高德 SDK 自己的算法生成它实际发给服务器的安全码（SHA1:包名）。 */
     private fun sdkScode(context: Context): String {
-        return try {
-            val clazz = Class.forName("com.amap.api.col.3sl.il")
-            val value = clazz.getMethod("e", Context::class.java).invoke(null, context) as? String
-            value?.takeIf { it.isNotBlank() } ?: "未生成"
-        } catch (t: Throwable) {
-            "读取失败（${t.javaClass.simpleName}）"
+        val candidates = listOf(
+            "com.amap.api.col.3sl.il" to "e",
+            "com.amap.api.col.3sl.n9" to "g"
+        )
+        for ((className, methodName) in candidates) {
+            try {
+                val clazz = Class.forName(className)
+                val value = clazz.getMethod(methodName, Context::class.java).invoke(null, context) as? String
+                if (!value.isNullOrBlank()) return value
+            } catch (_: Throwable) {
+            }
         }
+        return "${signatureSha1(context)}:${context.packageName}"
     }
 
     fun buildDiagnostic(context: Context, key: String): String {
