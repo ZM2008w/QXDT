@@ -55,6 +55,12 @@ class UserPreferences(private val context: Context) : PreferenceProvider {
 
     var amapKey by StringSharedPreference("amapKey", "")
 
+    // 高德 Android 地图 SDK Key（与路名查询用的 Web 服务 Key 不是同一个）
+    var amapSdkKey by StringSharedPreference("amapSdkKey", "")
+
+    // 骑行首页地图来源：false = 原有离线地图，true = 高德地图
+    var useAmapMap by BooleanSharedPreference("useAmapMap", false)
+
     var amapRoadAnnouncementEnabled by BooleanSharedPreference("amapRoadAnnouncementEnabled", true)
 
     // 离线地图详细样式：关闭时保持原来的内置默认样式，打开后使用内置详细主题

@@ -56,3 +56,9 @@
 # (e.g. object : TypeReference<List<X>>() {}) unless TypeReference itself is kept
 -keep,allowobfuscation,allowshrinking class com.fasterxml.jackson.core.type.TypeReference
 -keep,allowobfuscation,allowshrinking class * extends com.fasterxml.jackson.core.type.TypeReference
+
+# 高德 3D 地图 SDK（反射、JNI、离线地图管理界面）
+-keep class com.amap.api.** { *; }
+-keep class com.autonavi.** { *; }
+-dontwarn com.amap.api.**
+-dontwarn com.autonavi.**

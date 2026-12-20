@@ -75,8 +75,10 @@ import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
 import de.tadris.fitness.Instance
 import de.tadris.fitness.R
+import de.tadris.fitness.ui.map.AmapMapSupport
 import de.tadris.fitness.ui.map.GradientColoringStrategy
 import de.tadris.fitness.ui.map.TrackStyles
+import com.amap.api.maps.offlinemap.OfflineMapActivity
 import androidx.core.graphics.createBitmap
 import java.io.File
 import java.io.IOException
@@ -123,6 +125,9 @@ fun InterfaceSettingsScreen(
     var mapTextScale by remember { mutableFloatStateOf(prefs.mapTextScale.coerceIn(0.8f, 2.5f)) }
     var showAmapKeyDialog by remember { mutableStateOf(false) }
     var amapKeyInput by remember { mutableStateOf(amapKey) }
+    var amapSdkKey by remember { mutableStateOf(prefs.amapSdkKey) }
+    var showAmapSdkKeyDialog by remember { mutableStateOf(false) }
+    var amapSdkKeyInput by remember { mutableStateOf(amapSdkKey) }
 
     // --- Appearance ---
     var themeSetting by remember { mutableStateOf(prefs.themeSetting) }
@@ -244,6 +249,45 @@ fun InterfaceSettingsScreen(
                 },
                 dismissButton = {
                     TextButton(onClick = { showAmapKeyDialog = false }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
+            )
+        }
+
+        if (showAmapSdkKeyDialog) {
+            AlertDialog(
+                onDismissRequest = { showAmapSdkKeyDialog = false },
+                title = { Text(stringResource(R.string.amapSdkKeyTitle)) },
+                text = {
+                    Column {
+                        Text(
+                            text = stringResource(R.string.amapSdkKeyDialogHelp),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = amapSdkKeyInput,
+                            onValueChange = { amapSdkKeyInput = it },
+                            label = { Text(stringResource(R.string.amapSdkKeyDialogHint)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val value = amapSdkKeyInput.trim()
+                        prefs.amapSdkKey = value
+                        amapSdkKey = value
+                        showAmapSdkKeyDialog = false
+                        Toast.makeText(context, R.string.amapSdkKeySaved, Toast.LENGTH_SHORT).show()
+                    }) {
+                        Text(stringResource(R.string.save))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showAmapSdkKeyDialog = false }) {
                         Text(stringResource(R.string.cancel))
                     }
                 },
@@ -459,6 +503,51 @@ fun InterfaceSettingsScreen(
                             onClick = {
                                 amapKeyInput = amapKey
                                 showAmapKeyDialog = true
+                            },
+                        )
+
+                        SettingsDivider()
+                        ClickableSettingsItem(
+                            title = stringResource(R.string.amapSdkKeyTitle),
+                            supporting = if (amapSdkKey.isBlank()) {
+                                stringResource(R.string.amapSdkKeySummaryNotSet)
+                            } else {
+                                stringResource(R.string.amapSdkKeySummarySet, maskAmapKey(amapSdkKey))
+                            },
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_map_zoomout), SettingsGreen) },
+                            onClick = {
+                                amapSdkKeyInput = amapSdkKey
+                                showAmapSdkKeyDialog = true
+                            },
+                        )
+
+                        SettingsDivider()
+                        ClickableSettingsItem(
+                            title = stringResource(R.string.amapSdkOfflineManagerTitle),
+                            supporting = if (amapSdkKey.isBlank()) {
+                                stringResource(R.string.amapSdkOfflineManagerNeedKey)
+                            } else {
+                                stringResource(R.string.amapSdkOfflineManagerSummary)
+                            },
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_map_zoomout), SettingsBlue) },
+                            enabled = amapSdkKey.isNotBlank(),
+                            onClick = {
+                                if (AmapMapSupport.ensureInitialized(context, amapSdkKey)) {
+                                    try {
+                                        context.startActivity(Intent(context, OfflineMapActivity::class.java))
+                                    } catch (e: Exception) {
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(
+                                                R.string.amapSdkOfflineManagerFailed,
+                                                e.message ?: e.javaClass.simpleName
+                                            ),
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                } else {
+                                    Toast.makeText(context, R.string.amapSdkInitFailed, Toast.LENGTH_LONG).show()
+                                }
                             },
                         )
 

@@ -1,0 +1,161 @@
+/*
+ * 高德地图（旧版 3D SDK + 离线地图）首页地图组件。
+ * 只负责显示与切换，不替代原有 Mapsforge 离线地图。
+ */
+package de.tadris.fitness.ui.map
+
+import android.content.Context
+import android.util.Log
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.amap.api.maps.AMap
+import com.amap.api.maps.CameraUpdateFactory
+import com.amap.api.maps.MapView
+import com.amap.api.maps.MapsInitializer
+import com.amap.api.maps.model.LatLng
+import com.amap.api.maps.model.MarkerOptions
+import de.tadris.fitness.Instance
+import de.tadris.fitness.R
+import org.mapsforge.core.model.LatLong
+import java.io.File
+
+/** 高德 SDK 初始化状态，保证隐私合规调用在任何地图接口之前。 */
+object AmapMapSupport {
+    private const val TAG = "AmapMapSupport"
+
+    @Volatile
+    private var initializedKey: String? = null
+
+    @Synchronized
+    fun ensureInitialized(context: Context, key: String): Boolean {
+        val trimmed = key.trim()
+        if (trimmed.isBlank()) return false
+        if (initializedKey == trimmed) return true
+        return try {
+            val appContext = context.applicationContext
+            MapsInitializer.updatePrivacyShow(appContext, true, true)
+            MapsInitializer.updatePrivacyAgree(appContext, true)
+            MapsInitializer.setApiKey(trimmed)
+            // 存到应用自己的目录，避免 Android 11+ 分区存储导致离线包下载失败
+            MapsInitializer.sdcardDir = File(appContext.filesDir, "amap").apply { mkdirs() }.absolutePath
+            MapsInitializer.initialize(appContext)
+            initializedKey = trimmed
+            Log.i(TAG, "高德地图 SDK 初始化完成，版本=${MapsInitializer.getVersion()}")
+            true
+        } catch (e: Throwable) {
+            Log.e(TAG, "高德地图 SDK 初始化失败", e)
+            false
+        }
+    }
+
+    fun ensureInitialized(context: Context): Boolean {
+        val key = Instance.getInstance(context).userPreferences.amapSdkKey
+        return ensureInitialized(context, key)
+    }
+}
+
+/**
+ * 首页使用的高德 3D 地图。没有填写有效 Android 平台 Key 时显示提示，不崩溃。
+ */
+@Composable
+fun AmapHomeMapView(
+    currentPosition: LatLong?,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val prefs = remember { Instance.getInstance(context).userPreferences }
+    val sdkKey = prefs.amapSdkKey.trim()
+    val ready = remember(sdkKey) {
+        AmapMapSupport.ensureInitialized(context, sdkKey)
+    }
+
+    if (!ready) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(Color(0xFFEFF3F1)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(
+                    if (sdkKey.isBlank()) R.string.amapMapNoKeyHint
+                    else R.string.amapMapInitFailedHint
+                ),
+                color = Color(0xFF52605A),
+                modifier = Modifier.padding(24.dp),
+            )
+        }
+        return
+    }
+
+    val mapView = remember {
+        MapView(context).apply { onCreate(null) }
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var centered by remember { mutableStateOf(false) }
+
+    DisposableEffect(lifecycleOwner, mapView) {
+        val aMap = mapView.map
+        aMap.setMapType(AMap.MAP_TYPE_NORMAL)
+        aMap.setMyLocationEnabled(false)
+        aMap.uiSettings.setMyLocationButtonEnabled(false)
+        aMap.uiSettings.setZoomControlsEnabled(false)
+        aMap.uiSettings.setCompassEnabled(false)
+        aMap.uiSettings.setScaleControlsEnabled(true)
+        aMap.uiSettings.setRotateGesturesEnabled(true)
+        aMap.uiSettings.setTiltGesturesEnabled(false)
+
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            mapView.onPause()
+            mapView.onDestroy()
+        }
+    }
+
+    LaunchedEffect(currentPosition, mapView) {
+        val position = currentPosition ?: return@LaunchedEffect
+        val latLng = LatLng(position.latitude, position.longitude)
+        val aMap = mapView.map
+        aMap.clear()
+        aMap.addMarker(MarkerOptions().position(latLng).title("当前位置"))
+        if (!centered) {
+            aMap.moveCamera(CameraUpdateFactory.newLatLngZoom(latLng, 17f))
+            centered = true
+        } else {
+            aMap.animateCamera(CameraUpdateFactory.newLatLng(latLng), 300L, null)
+        }
+    }
+
+    AndroidView(
+        factory = { mapView },
+        modifier = modifier,
+    )
+}

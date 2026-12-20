@@ -661,6 +661,23 @@
 
     <string name="mapTextScaleTitle">地图字体大小</string>
     <string name="mapTextScaleSummary">调节离线地图上路名的文字大小（0.8～2.5 倍，默认 1.5 倍），返回首页后生效</string>
+
+    <string name="amapSdkKeyTitle">高德地图 Key（Android平台）</string>
+    <string name="amapSdkKeySummaryNotSet">未设置（点击填写高德 Android 平台 SDK Key）</string>
+    <string name="amapSdkKeySummarySet">已设置：%1$s</string>
+    <string name="amapSdkKeyDialogHelp">填写高德开放平台创建的“Android平台SDK”类型 Key；包名和签名 SHA1 要跟当前 APK 一致。这个 Key 只用于高德地图，不用于路名播报。</string>
+    <string name="amapSdkKeyDialogHint">高德 Android 平台 SDK Key</string>
+    <string name="amapSdkKeySaved">已保存，高德地图 Key 已更新</string>
+    <string name="amapSdkOfflineManagerTitle">高德离线地图下载</string>
+    <string name="amapSdkOfflineManagerSummary">打开高德离线地图管理，按城市下载、更新或删除离线地图</string>
+    <string name="amapSdkOfflineManagerNeedKey">先填写高德 Android 平台 SDK Key</string>
+    <string name="amapSdkOfflineManagerFailed">打开高德离线地图管理失败：%1$s</string>
+    <string name="amapSdkInitFailed">高德地图初始化失败，请检查 Key</string>
+    <string name="amapMapNoKeyHint">请先在“设置 → 界面与显示”里填写高德 Android 平台 SDK Key</string>
+    <string name="amapMapInitFailedHint">高德地图初始化失败，请检查 Key 和签名配置</string>
+    <string name="amapMapSwitchToAmap">切到高德地图</string>
+    <string name="amapMapSwitchToOffline">切到离线地图</string>
+
     <string name="detailedOfflineMapTitle">详细离线地图</string>
     <string name="detailedOfflineMapSummary">打开：使用更详细的地图样式，显示公园、绿地、景点和更多道路名称；关闭：使用原来的默认地图样式</string>
     <string name="detailedOfflineMapHint">已保存，返回首页后生效</string>

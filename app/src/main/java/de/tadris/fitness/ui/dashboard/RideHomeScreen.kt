@@ -19,6 +19,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.os.Looper
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -68,8 +70,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import de.tadris.fitness.Instance
 import de.tadris.fitness.R
 import de.tadris.fitness.data.WorkoutType
+import de.tadris.fitness.ui.map.AmapHomeMapView
 import de.tadris.fitness.ui.record.RecordingMapView
 import de.tadris.fitness.util.Icon
 import org.mapsforge.core.model.LatLong
@@ -93,6 +97,8 @@ fun RideHomeScreen(
     onOpenStatistics: () -> Unit,
 ) {
     val context = LocalContext.current
+    val prefs = remember { Instance.getInstance(context).userPreferences }
+    var useAmapMap by remember { mutableStateOf(prefs.useAmapMap) }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -188,13 +194,49 @@ fun RideHomeScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            RecordingMapView(
-                routePositions = emptyList(),
-                currentPosition = currentPosition,
-                primaryColor = 0xFF12A67C.toInt(),
-                followPosition = true,
-                modifier = Modifier.fillMaxSize(),
-            )
+            if (useAmapMap) {
+                AmapHomeMapView(
+                    currentPosition = currentPosition,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                RecordingMapView(
+                    routePositions = emptyList(),
+                    currentPosition = currentPosition,
+                    primaryColor = 0xFF12A67C.toInt(),
+                    followPosition = true,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
+            // 点一下切换地图来源：旧离线地图 <-> 高德地图
+            Surface(
+                onClick = {
+                    val next = !useAmapMap
+                    if (next && prefs.amapSdkKey.trim().isBlank()) {
+                        Toast.makeText(context, R.string.amapMapNoKeyHint, Toast.LENGTH_LONG).show()
+                    } else {
+                        useAmapMap = next
+                        prefs.useAmapMap = next
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 16.dp, bottom = 108.dp),
+                shape = RoundedCornerShape(50),
+                color = Color.White.copy(alpha = 0.94f),
+                contentColor = RideScreenGreen,
+                shadowElevation = 4.dp,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (useAmapMap) R.string.amapMapSwitchToOffline
+                        else R.string.amapMapSwitchToAmap
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                )
+            }
 
             if (fabExpanded) {
                 Column(
