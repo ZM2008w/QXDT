@@ -658,4 +658,7 @@
 
     <string name="amapRoadAnnouncementTitle">语音播报路名</string>
     <string name="amapRoadAnnouncementSummary">骑行时播报当前道路、已通过路口和已骑距离</string>
+
+    <string name="mapTextScaleTitle">地图字体大小</string>
+    <string name="mapTextScaleSummary">调节离线地图上路名的文字大小（0.8～2.5 倍，默认 1.5 倍），返回首页后生效</string>
 </resources>

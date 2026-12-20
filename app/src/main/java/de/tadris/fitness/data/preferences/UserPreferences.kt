@@ -57,6 +57,9 @@ class UserPreferences(private val context: Context) : PreferenceProvider {
 
     var amapRoadAnnouncementEnabled by BooleanSharedPreference("amapRoadAnnouncementEnabled", true)
 
+    // 离线地图路名字体缩放倍数，默认 1.5 倍
+    var mapTextScale by FloatSharedPreference("mapTextScale", 1.5f)
+
     var mapTheme by StringSharedPreference("mapTheme", "light")
 
     var trackStyle by StringSharedPreference("trackStyle", "purple_rain")

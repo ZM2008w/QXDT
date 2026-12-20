@@ -689,4 +689,7 @@
 
     <string name="amapRoadAnnouncementTitle">Announce road names</string>
     <string name="amapRoadAnnouncementSummary">While cycling, announce the current road, passed intersections and distance</string>
+
+    <string name="mapTextScaleTitle">Map text size</string>
+    <string name="mapTextScaleSummary">Adjust the size of road labels on offline maps (0.8×–2.5×, default 1.5×). Takes effect after returning to the home screen.</string>
 </resources>

@@ -159,6 +159,10 @@ class MapManager(private val activity: Activity) {
             AndroidGraphicFactory.INSTANCE
         )
         renderLayer.setXmlRenderTheme(theme)
+        // 离线地图路名字体大小跟随设置里的滑块（只影响离线矢量地图标注，不影响在线瓦片地图）
+        val textScale = userPreferences.mapTextScale
+            .coerceIn(OFFLINE_TEXT_SCALE_MIN, OFFLINE_TEXT_SCALE_MAX)
+        renderLayer.setTextScale(textScale)
 
         sync {
             mapView.layerManager.layers.add(0, renderLayer)
@@ -218,6 +222,8 @@ class MapManager(private val activity: Activity) {
     }
 
     companion object {
+        private const val OFFLINE_TEXT_SCALE_MIN = 0.8f
+        private const val OFFLINE_TEXT_SCALE_MAX = 2.5f
         private val DARK_MODE_BACKGROUND_COLOR = 0xFF121212.toInt()
 
         @JvmStatic

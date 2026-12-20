@@ -244,7 +244,8 @@ fun RideHomeScreen(
             FloatingActionButton(
                 onClick = onStartCycling,
                 modifier = Modifier
-                    .align(Alignment.Center)
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 24.dp, bottom = 24.dp)
                     .size(92.dp),
                 shape = CircleShape,
                 containerColor = RideScreenGreen,
