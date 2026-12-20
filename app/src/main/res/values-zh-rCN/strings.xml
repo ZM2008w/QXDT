@@ -657,8 +657,15 @@
     <string name="amapKeyDialogHint">高德 Web 服务 Key</string>
 
     <string name="amapRoadAnnouncementTitle">语音播报路名</string>
-    <string name="amapRoadAnnouncementSummary">骑行时播报当前道路、已通过路口和已骑距离</string>
+    <string name="amapRoadAnnouncementSummary">步行、跑步、骑行等会产生距离的运动播报当前道路、已通过路口和距离；跑步机等原地运动不播报</string>
 
     <string name="mapTextScaleTitle">地图字体大小</string>
     <string name="mapTextScaleSummary">调节离线地图上路名的文字大小（0.8～2.5 倍，默认 1.5 倍），返回首页后生效</string>
+
+    <string name="importOfflineMapTitle">导入离线地图文件</string>
+    <string name="importOfflineMapSummary">选择 .map 地图文件（可通过 MT 管理器“选择”），软件会复制到内部保存，不再依赖内存卡挂载</string>
+    <string name="importOfflineMapImported">已导入：%1$s（点击可重新导入）</string>
+    <string name="importOfflineMapImporting">正在导入地图文件…</string>
+    <string name="importOfflineMapSuccess">离线地图已导入：%1$s</string>
+    <string name="importOfflineMapFailed">导入失败：%1$s</string>
 </resources>

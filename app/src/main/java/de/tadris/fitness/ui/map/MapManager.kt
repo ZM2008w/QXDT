@@ -128,35 +128,60 @@ class MapManager(private val activity: Activity) {
         val multiMapDataStore = MultiMapDataStore(MultiMapDataStore.DataPolicy.RETURN_ALL)
         var theme: XmlRenderTheme? = null
         var loadedMaps = 0
-        val documentFile = findMapDirectory() ?: return
-        val files = documentFile.listFiles()
-        Log.i(TAG, "离线地图目录: ${documentFile.uri}, 文件数: ${files.size}")
-        for (file in files) {
-            // Go through all files in the map directory
-            if (isRelevantFile(file)) {
-                val filename = file.name!!
-                try {
-                    if (filename.endsWith(".map", ignoreCase = true)) {
-                        Log.i(TAG, "读取离线地图: $filename, 大小=${file.length()}")
-                        loadMapFileTo(file, multiMapDataStore)
-                        loadedMaps++
-                    } else if (filename.endsWith(".zip", ignoreCase = true)) {
-                        if (theme == null) {
-                            theme = loadRenderThemeZip(file)
-                        }
-                    } else {
-                        if (theme == null) {
-                            theme = loadRenderThemeXml(file)
+
+        // 1. 优先读取通过“导入离线地图文件”保存在应用内部目录的地图。
+        //    这种方式不依赖外部存储卡挂载，也不依赖文件夹授权。
+        val internalDir = File(activity.filesDir, "offline_maps")
+        val internalMaps = internalDir.listFiles { file ->
+            file.isFile && file.name.endsWith(".map", ignoreCase = true) && file.length() > 0
+        } ?: emptyArray()
+        Log.i(TAG, "内部离线地图目录: ${internalDir.absolutePath}, 文件数: ${internalMaps.size}")
+        for (file in internalMaps) {
+            try {
+                Log.i(TAG, "读取内部离线地图: ${file.name}, 大小=${file.length()}")
+                multiMapDataStore.addMapDataStore(MapFile(file), true, true)
+                loadedMaps++
+            } catch (e: Exception) {
+                Log.e(TAG, "内部离线地图读取失败: ${file.name}", e)
+                showMapError("离线地图读取失败：${file.name}（${e.message ?: e.javaClass.simpleName}）")
+            }
+        }
+
+        // 2. 没有导入过地图时，再使用设置里选择的离线地图目录（Android 文件选择器授权）。
+        if (loadedMaps == 0) {
+            val documentFile = findMapDirectory()
+            if (documentFile != null) {
+                val files = documentFile.listFiles()
+                Log.i(TAG, "离线地图目录: ${documentFile.uri}, 文件数: ${files.size}")
+                Log.i(TAG, "目录内文件: " + files.joinToString { "${it.name}(isFile=${it.isFile}, canRead=${it.canRead()}, size=${it.length()})" })
+                for (file in files) {
+                    // Go through all files in the map directory
+                    if (isRelevantFile(file)) {
+                        val filename = file.name!!
+                        try {
+                            if (filename.endsWith(".map", ignoreCase = true)) {
+                                Log.i(TAG, "读取离线地图: $filename, 大小=${file.length()}")
+                                loadMapFileTo(file, multiMapDataStore)
+                                loadedMaps++
+                            } else if (filename.endsWith(".zip", ignoreCase = true)) {
+                                if (theme == null) {
+                                    theme = loadRenderThemeZip(file)
+                                }
+                            } else {
+                                if (theme == null) {
+                                    theme = loadRenderThemeXml(file)
+                                }
+                            }
+                        } catch (e: Exception) {
+                            Log.e(TAG, "离线地图文件处理失败: $filename", e)
+                            showMapError("离线地图读取失败：${filename}（${e.message ?: e.javaClass.simpleName}）")
                         }
                     }
-                } catch (e: Exception) {
-                    Log.e(TAG, "离线地图文件处理失败: $filename", e)
-                    showMapError("离线地图读取失败：${filename}（${e.message ?: e.javaClass.simpleName}）")
                 }
             }
         }
         if (loadedMaps == 0) {
-            Log.e(TAG, "离线地图目录中没有可读取的 .map 文件")
+            Log.e(TAG, "没有找到可读取的 .map 离线地图文件")
             showMapError("离线地图加载失败：目录里没有可读取的 .map 文件")
         }
         if (theme == null) {
@@ -243,11 +268,13 @@ class MapManager(private val activity: Activity) {
     }
 
     private fun isRelevantFile(file: DocumentFile): Boolean {
-        val filename = file.name
-        return file.isFile &&
-                file.canRead() &&
-                filename != null &&
-                (filename.endsWith(".map") || filename.endsWith(".xml") || filename.endsWith(".zip"))
+        // 注意：不要用 DocumentFile.canRead() 过滤。
+        // 部分系统（ColorOS/Android 11+）对文件选择器授权的文件会错误返回 false，
+        // 导致明明存在的 .map 被直接跳过。这里只按文件名筛选，真正读取失败会在后面捕获并提示。
+        val filename = file.name ?: return false
+        return filename.endsWith(".map", ignoreCase = true) ||
+                filename.endsWith(".xml", ignoreCase = true) ||
+                filename.endsWith(".zip", ignoreCase = true)
     }
 
     private fun findMapDirectory(): DocumentFile? {

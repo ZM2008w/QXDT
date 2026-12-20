@@ -24,6 +24,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import de.tadris.fitness.data.WorkoutCapability
 import de.tadris.fitness.data.WorkoutTypeManager
 import de.tadris.fitness.recording.RecorderService
 import de.tadris.fitness.recording.RecordingState
@@ -46,8 +47,9 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * 骑行时通过高德 Web 服务逆地理编码查询当前道路、路口，并用 TTS 播报。
- * 只在设置里填写了高德 Web 服务 Key 时工作。
+ * 所有会产生真实位移/距离的运动（骑行、跑步、步行、徒步、轮滑、滑板、划船、游泳等 GPS 类运动）
+ * 通过高德 Web 服务逆地理编码查询当前道路、路口，并用 TTS 播报。
+ * 跑步机等原地运动没有 GPS 定位，不会启用；只在设置里填写了高德 Web 服务 Key 时工作。
  */
 class AmapRoadAnnouncementComponent : RecorderServiceComponent {
 
@@ -68,6 +70,8 @@ class AmapRoadAnnouncementComponent : RecorderServiceComponent {
 
     private var enabledForType = false
     private var registered = false
+    private var activityName = "运动"
+    private var distanceAction = "行进"
 
     private var lastQueryAt = 0L
     private var distanceSinceQuery = 0f
@@ -88,7 +92,32 @@ class AmapRoadAnnouncementComponent : RecorderServiceComponent {
 
     override fun register(service: RecorderService) {
         this.service = service
-        enabledForType = service.stateHolder.workoutType.id == WorkoutTypeManager.WORKOUT_TYPE_ID_CYCLING
+        val workoutType = service.stateHolder.workoutType
+        // 只要有 GPS 位移（会产生真实距离）的运动都启用；跑步机等原地运动没有 GPS，不启用。
+        enabledForType = workoutType.hasCapability(WorkoutCapability.GPS) &&
+                workoutType.id != WorkoutTypeManager.WORKOUT_TYPE_ID_TREADMILL
+        activityName = when (workoutType.id) {
+            WorkoutTypeManager.WORKOUT_TYPE_ID_CYCLING -> "骑行"
+            WorkoutTypeManager.WORKOUT_TYPE_ID_RUNNING -> "跑步"
+            WorkoutTypeManager.WORKOUT_TYPE_ID_WALKING -> "步行"
+            WorkoutTypeManager.WORKOUT_TYPE_ID_HIKING -> "徒步"
+            WorkoutTypeManager.WORKOUT_TYPE_ID_INLINE_SKATING -> "轮滑"
+            WorkoutTypeManager.WORKOUT_TYPE_ID_SKATEBOARDING -> "滑板"
+            WorkoutTypeManager.WORKOUT_TYPE_ID_ROWING -> "划船"
+            WorkoutTypeManager.WORKOUT_TYPE_ID_SWIMMING -> "游泳"
+            else -> workoutType.title.takeIf { it.isNotBlank() } ?: "运动"
+        }
+        distanceAction = when (workoutType.id) {
+            WorkoutTypeManager.WORKOUT_TYPE_ID_RUNNING -> "跑"
+            WorkoutTypeManager.WORKOUT_TYPE_ID_CYCLING -> "骑行"
+            WorkoutTypeManager.WORKOUT_TYPE_ID_WALKING -> "步行"
+            WorkoutTypeManager.WORKOUT_TYPE_ID_HIKING -> "徒步"
+            WorkoutTypeManager.WORKOUT_TYPE_ID_INLINE_SKATING,
+            WorkoutTypeManager.WORKOUT_TYPE_ID_SKATEBOARDING -> "滑行"
+            WorkoutTypeManager.WORKOUT_TYPE_ID_ROWING -> "划行"
+            WorkoutTypeManager.WORKOUT_TYPE_ID_SWIMMING -> "游"
+            else -> activityName
+        }
         tts = TTSController(service, "AmapRoadAnnouncer", ignoreAnnouncementMode = true)
         EventBus.getDefault().register(this)
         registered = true
@@ -269,9 +298,9 @@ class AmapRoadAnnouncementComponent : RecorderServiceComponent {
             currentRoad = road
             if (startRoad == null) startRoad = road
             if (old == null) {
-                speakNow("开始骑行，当前在${road}。")
+                speakNow("开始${activityName}，当前在${road}。")
             } else {
-                speakNow("已离开${old}，现在进入${road}，正在骑行${road}。")
+                speakNow("已离开${old}，现在进入${road}，正在${activityName}。")
             }
         }
     }
@@ -282,7 +311,7 @@ class AmapRoadAnnouncementComponent : RecorderServiceComponent {
         val km = (totalDistanceM / 1000f).toDouble()
         val kmText = if (km < 0.1) "0.1" else String.format(Locale.CHINA, "%.1f", km)
         val routeText = if (start != road) "本次从${start}到${road}" else "当前在${road}"
-        speakNow("正在骑行${road}，已骑行${kmText}公里，${routeText}。")
+        speakNow("正在${activityName}，当前在${road}，已${distanceAction}${kmText}公里，${routeText}。")
     }
 
     private fun speakNow(text: String) {

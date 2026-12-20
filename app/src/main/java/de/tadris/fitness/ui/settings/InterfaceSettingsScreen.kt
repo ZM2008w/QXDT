@@ -23,6 +23,9 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -51,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -60,6 +64,8 @@ import de.tadris.fitness.R
 import de.tadris.fitness.ui.map.GradientColoringStrategy
 import de.tadris.fitness.ui.map.TrackStyles
 import androidx.core.graphics.createBitmap
+import java.io.File
+import java.io.IOException
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,6 +88,15 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
     var trackStyleMode by remember { mutableStateOf(prefs.trackStyleMode) }
     var trackStyle by remember { mutableStateOf(prefs.trackStyle) }
     var offlineMapDir by remember { mutableStateOf(prefs.offlineMapDirectoryName ?: "") }
+    var importedMapName by remember {
+        mutableStateOf(
+            File(context.filesDir, "offline_maps")
+                .listFiles()
+                ?.firstOrNull { it.isFile && it.name.endsWith(".map", ignoreCase = true) }
+                ?.name
+        )
+    }
+    var importingMap by remember { mutableStateOf(false) }
 
     // --- Appearance ---
     var themeSetting by remember { mutableStateOf(prefs.themeSetting) }
@@ -102,6 +117,71 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
             )
             sharedPrefs.edit().putString("offlineMapDirectoryName", uri.toString()).apply()
             offlineMapDir = uri.toString()
+        }
+    }
+
+    // 导入单个 .map 文件：走系统“打开文档”界面，可从 MT 管理器等来源选择；
+    // 选完后复制到应用内部目录，以后不再依赖外部存储卡挂载或文件夹授权。
+    val importMapLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            importingMap = true
+            Thread {
+                val mainHandler = Handler(Looper.getMainLooper())
+                try {
+                    val displayName = queryMapDisplayName(context, uri)
+                    if (!displayName.endsWith(".map", ignoreCase = true)) {
+                        throw IOException("请选择 .map 格式的离线地图文件")
+                    }
+                    val mapDir = File(context.filesDir, "offline_maps").apply { mkdirs() }
+                    val tempFile = File(mapDir, "importing.tmp")
+                    val input = context.contentResolver.openInputStream(uri)
+                        ?: throw IOException("打不开所选文件")
+                    input.use { source ->
+                        tempFile.outputStream().use { target ->
+                            source.copyTo(target)
+                        }
+                    }
+                    if (tempFile.length() <= 0L) {
+                        tempFile.delete()
+                        throw IOException("所选地图文件是空的或没有下载完整")
+                    }
+                    val targetFile = File(mapDir, displayName.replace('/', '_'))
+                    if (!tempFile.renameTo(targetFile)) {
+                        tempFile.copyTo(targetFile, overwrite = true)
+                        tempFile.delete()
+                    }
+                    mapDir.listFiles()?.forEach { file ->
+                        if (file != targetFile && file.name.endsWith(".map", ignoreCase = true)) {
+                            file.delete()
+                        }
+                    }
+                    sharedPrefs.edit().putString("mapStyle", "offline").apply()
+                    mainHandler.post {
+                        importingMap = false
+                        importedMapName = targetFile.name
+                        mapStyle = "offline"
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.importOfflineMapSuccess, targetFile.name),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                } catch (e: Exception) {
+                    mainHandler.post {
+                        importingMap = false
+                        Toast.makeText(
+                            context,
+                            context.getString(
+                                R.string.importOfflineMapFailed,
+                                e.message ?: e.javaClass.simpleName
+                            ),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }.start()
         }
     }
 
@@ -223,6 +303,20 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
                     supporting = if (isOffline) offlineMapDir.ifEmpty { null } else stringResource(R.string.offlineMapRequiresOfflineStyle),
                     enabled = isOffline,
                     onClick = { folderPickerLauncher.launch(null) },
+                )
+            }
+
+            item {
+                ClickableSettingsItem(
+                    title = stringResource(R.string.importOfflineMapTitle),
+                    supporting = when {
+                        importingMap -> stringResource(R.string.importOfflineMapImporting)
+                        importedMapName != null -> stringResource(R.string.importOfflineMapImported, importedMapName!!)
+                        else -> stringResource(R.string.importOfflineMapSummary)
+                    },
+                    icon = { Icon(painter = painterResource(R.drawable.ic_storage), contentDescription = null) },
+                    enabled = !importingMap,
+                    onClick = { importMapLauncher.launch(arrayOf("*/*")) },
                 )
             }
 
@@ -361,4 +455,16 @@ private fun GradientSwatch(drawable: GradientColoringStrategy) {
                 bmp.recycle()
             }
     )
+}
+
+
+private fun queryMapDisplayName(context: android.content.Context, uri: Uri): String {
+    var name: String? = null
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) {
+            val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (index >= 0) name = cursor.getString(index)
+        }
+    }
+    return (name ?: uri.lastPathSegment ?: "imported.map").substringAfterLast('/').ifBlank { "imported.map" }
 }
