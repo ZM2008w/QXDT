@@ -21,6 +21,8 @@ package de.tadris.fitness.ui.map
 import android.app.Activity
 import android.content.res.Configuration
 import android.net.Uri
+import android.util.Log
+import android.widget.Toast
 import androidx.documentfile.provider.DocumentFile
 import de.tadris.fitness.Instance
 import de.tadris.fitness.ui.map.tilesource.HumanitarianTileSource
@@ -40,7 +42,7 @@ import org.mapsforge.map.rendertheme.ZipRenderTheme
 import org.mapsforge.map.rendertheme.ZipXmlThemeResourceProvider
 import java.io.BufferedInputStream
 import java.io.File
-import java.io.FileInputStream
+import java.io.IOException
 import java.util.zip.ZipInputStream
 
 class MapManager(private val activity: Activity) {
@@ -125,16 +127,20 @@ class MapManager(private val activity: Activity) {
     private fun setupOfflineMap() {
         val multiMapDataStore = MultiMapDataStore(MultiMapDataStore.DataPolicy.RETURN_ALL)
         var theme: XmlRenderTheme? = null
+        var loadedMaps = 0
         val documentFile = findMapDirectory() ?: return
         val files = documentFile.listFiles()
+        Log.i(TAG, "离线地图目录: ${documentFile.uri}, 文件数: ${files.size}")
         for (file in files) {
             // Go through all files in the map directory
             if (isRelevantFile(file)) {
                 val filename = file.name!!
                 try {
-                    if (filename.endsWith(".map")) {
+                    if (filename.endsWith(".map", ignoreCase = true)) {
+                        Log.i(TAG, "读取离线地图: $filename, 大小=${file.length()}")
                         loadMapFileTo(file, multiMapDataStore)
-                    } else if (filename.endsWith(".zip")) {
+                        loadedMaps++
+                    } else if (filename.endsWith(".zip", ignoreCase = true)) {
                         if (theme == null) {
                             theme = loadRenderThemeZip(file)
                         }
@@ -144,9 +150,14 @@ class MapManager(private val activity: Activity) {
                         }
                     }
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    Log.e(TAG, "离线地图文件处理失败: $filename", e)
+                    showMapError("离线地图读取失败：${filename}（${e.message ?: e.javaClass.simpleName}）")
                 }
             }
+        }
+        if (loadedMaps == 0) {
+            Log.e(TAG, "离线地图目录中没有可读取的 .map 文件")
+            showMapError("离线地图加载失败：目录里没有可读取的 .map 文件")
         }
         if (theme == null) {
             theme = InternalRenderTheme.DEFAULT
@@ -197,10 +208,38 @@ class MapManager(private val activity: Activity) {
     }
 
     private fun loadMapFileTo(file: DocumentFile, dataStore: MultiMapDataStore) {
-        // For map files: load as MapFile and add to data store
-        val inputStream = contentResolver.openInputStream(file.uri) as FileInputStream?
-        val mapFile = MapFile(inputStream, 0, null)
+        // Android 11+ 通过文件选择器拿到的是 content:// 流，不同系统返回的流实现不一样。
+        // 先复制到应用缓存目录，再用普通文件方式交给 Mapsforge 读取，兼容性更稳。
+        val fileName = (file.name ?: "map.map").replace('/', '_')
+        val cacheDir = File(activity.cacheDir, "offline_maps").apply { mkdirs() }
+        val cachedFile = File(cacheDir, fileName)
+        val sourceLength = file.length()
+        val cacheValid = cachedFile.isFile && cachedFile.length() > 0 &&
+                (sourceLength <= 0 || cachedFile.length() == sourceLength)
+        if (!cacheValid) {
+            Log.i(TAG, "复制离线地图到缓存: $fileName ($sourceLength 字节)")
+            val tempFile = File(cacheDir, "$fileName.tmp")
+            val input = contentResolver.openInputStream(file.uri)
+                ?: throw IOException("打不开文件")
+            input.use { source ->
+                tempFile.outputStream().use { target ->
+                    source.copyTo(target)
+                }
+            }
+            if (!tempFile.renameTo(cachedFile)) {
+                tempFile.copyTo(cachedFile, overwrite = true)
+                tempFile.delete()
+            }
+        }
+        Log.i(TAG, "离线地图缓存文件: ${cachedFile.absolutePath}, 大小=${cachedFile.length()}")
+        val mapFile = MapFile(cachedFile)
         dataStore.addMapDataStore(mapFile, true, true)
+    }
+
+    private fun showMapError(message: String) {
+        activity.runOnUiThread {
+            Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun isRelevantFile(file: DocumentFile): Boolean {
@@ -222,6 +261,7 @@ class MapManager(private val activity: Activity) {
     }
 
     companion object {
+        private const val TAG = "FitoTrackMapManager"
         private const val OFFLINE_TEXT_SCALE_MIN = 0.8f
         private const val OFFLINE_TEXT_SCALE_MAX = 2.5f
         private val DARK_MODE_BACKGROUND_COLOR = 0xFF121212.toInt()
