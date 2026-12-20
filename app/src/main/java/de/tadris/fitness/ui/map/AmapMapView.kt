@@ -41,6 +41,7 @@ import de.tadris.fitness.R
 import org.mapsforge.core.model.LatLong
 import java.io.File
 import java.security.MessageDigest
+import java.util.zip.GZIPInputStream
 
 /** 高德 SDK 初始化状态，保证隐私合规调用在任何地图接口之前。 */
 object AmapMapSupport {
@@ -59,8 +60,11 @@ object AmapMapSupport {
             MapsInitializer.updatePrivacyShow(appContext, true, true)
             MapsInitializer.updatePrivacyAgree(appContext, true)
             // 按高德文档：在初始化地图/下载离线地图前先设置独立存储目录
-            MapsInitializer.sdcardDir = File(appContext.filesDir, "amap").apply { mkdirs() }.absolutePath
+            val amapDir = File(appContext.filesDir, "amap").apply { mkdirs() }.absolutePath
+            MapsInitializer.sdcardDir = amapDir
+            prepareHttpsOfflineConfig(appContext, amapDir)
             // 高德要求 setApiKey 必须在 SDK 初始化之前；initialize 后再设一次，让 SDK 用应用上下文持久化保存
+            MapsInitializer.setProtocol(MapsInitializer.HTTPS)
             MapsInitializer.setApiKey(trimmed)
             MapsInitializer.initialize(appContext)
             MapsInitializer.setApiKey(trimmed)
@@ -70,6 +74,27 @@ object AmapMapSupport {
         } catch (e: Throwable) {
             Log.e(TAG, "高德地图 SDK 初始化失败", e)
             false
+        }
+    }
+
+    /**
+     * 高德 11.x 内置离线城市表使用的下载地址是 http://offlinedata.alicdn.com。
+     * 部分网络/系统会拦截明文 HTTP 或直接返回网络异常 101；这里把内置城市表解压后
+     * 将下载地址改成 HTTPS，写入 SDK 优先读取的 data_v6/offlinemapv4.png。
+     */
+    private fun prepareHttpsOfflineConfig(appContext: Context, amapDir: String) {
+        try {
+            val configDir = File(amapDir, "data_v6").apply { mkdirs() }
+            val configFile = File(configDir, "offlinemapv4.png")
+            val json = appContext.assets.open("offlinemapv4.png").use { input ->
+                GZIPInputStream(input).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            }
+            val httpsJson = json.replace("http://offlinedata.alicdn.com/", "https://offlinedata.alicdn.com/")
+            configFile.writeText(httpsJson, Charsets.UTF_8)
+            Log.i(TAG, "离线城市配置已切换为 HTTPS：${configFile.absolutePath}")
+        } catch (e: Throwable) {
+            // 写失败不阻断地图初始化，SDK 仍会回退读取内置配置
+            Log.w(TAG, "准备 HTTPS 离线城市配置失败", e)
         }
     }
 
