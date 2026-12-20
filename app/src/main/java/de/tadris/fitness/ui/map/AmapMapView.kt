@@ -5,6 +5,8 @@
 package de.tadris.fitness.ui.map
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -38,6 +40,7 @@ import de.tadris.fitness.Instance
 import de.tadris.fitness.R
 import org.mapsforge.core.model.LatLong
 import java.io.File
+import java.security.MessageDigest
 
 /** 高德 SDK 初始化状态，保证隐私合规调用在任何地图接口之前。 */
 object AmapMapSupport {
@@ -55,10 +58,11 @@ object AmapMapSupport {
             val appContext = context.applicationContext
             MapsInitializer.updatePrivacyShow(appContext, true, true)
             MapsInitializer.updatePrivacyAgree(appContext, true)
-            MapsInitializer.setApiKey(trimmed)
+            // 先 initialize 记下应用上下文，再 setApiKey，保证 SDK 内部能保存 Key
+            MapsInitializer.initialize(appContext)
             // 存到应用自己的目录，避免 Android 11+ 分区存储导致离线包下载失败
             MapsInitializer.sdcardDir = File(appContext.filesDir, "amap").apply { mkdirs() }.absolutePath
-            MapsInitializer.initialize(appContext)
+            MapsInitializer.setApiKey(trimmed)
             initializedKey = trimmed
             Log.i(TAG, "高德地图 SDK 初始化完成，版本=${MapsInitializer.getVersion()}")
             true
@@ -71,6 +75,54 @@ object AmapMapSupport {
     fun ensureInitialized(context: Context): Boolean {
         val key = Instance.getInstance(context).userPreferences.amapSdkKey
         return ensureInitialized(context, key)
+    }
+
+    /** 当前安装包实际用于高德校验的 SHA1（来自 APK 签名证书）。 */
+    @Suppress("DEPRECATION")
+    fun signatureSha1(context: Context): String {
+        return try {
+            val pm = context.packageManager
+            val pkg = context.packageName
+            val cert = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val info = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES)
+                info.signingInfo?.apkContentsSigners?.firstOrNull()
+                    ?: info.signingInfo?.signingCertificateHistory?.firstOrNull()
+            } else {
+                pm.getPackageInfo(pkg, PackageManager.GET_SIGNATURES).signatures?.firstOrNull()
+            }
+            cert?.let {
+                MessageDigest.getInstance("SHA-1").digest(it.toByteArray())
+                    .joinToString(":") { b -> String.format("%02X", b.toInt() and 0xFF) }
+            } ?: "未知"
+        } catch (t: Throwable) {
+            "读取失败：${t.message ?: t.javaClass.simpleName}"
+        }
+    }
+
+    /** 读取高德 SDK 最近一次鉴权结果（固定版本 10.1.700 内部字段）。 */
+    fun lastAuthDiagnostic(): String {
+        return try {
+            val clazz = Class.forName("com.amap.api.col.3sl.im")
+            val status = clazz.getField("a").getInt(null)
+            val message = (clazz.getField("b").get(null) as? String).orEmpty()
+            when (status) {
+                1 -> "已通过"
+                0 -> "未通过${if (message.isBlank()) "（无返回说明）" else "：$message"}"
+                else -> "尚未完成${if (message.isBlank()) "" else "：$message"}"
+            }
+        } catch (t: Throwable) {
+            "暂时读不到（${t.javaClass.simpleName}）"
+        }
+    }
+
+    fun buildDiagnostic(context: Context, key: String): String {
+        val sb = StringBuilder()
+        sb.appendLine("当前包名：${context.packageName}")
+        sb.appendLine("签名SHA1：${signatureSha1(context)}")
+        sb.appendLine("高德SDK版本：${MapsInitializer.getVersion()}")
+        sb.appendLine("Android平台Key：${if (key.isBlank()) "未填写" else "已填写（${key.trim().length}位）"}")
+        sb.appendLine("高德鉴权状态：${lastAuthDiagnostic()}")
+        return sb.toString().trim()
     }
 }
 

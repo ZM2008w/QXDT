@@ -762,4 +762,10 @@
     <string name="shortTitleBurnedEnergy">Kcal</string>
     <string name="circleStartLabel">Start</string>
     <string name="circlePauseLabel">Stop</string>
+    <string name="amapDiagTitle">AMap signature and auth info</string>
+    <string name="amapDiagSummary">Show current package name, signing SHA1 and auth result</string>
+    <string name="amapDiagHelp">The package name and signing SHA1 in the AMap console must match this dialog exactly (SHA1 is 40 hex digits). If auth failed, check the key, package name and that the SHA1 belongs to the certificate used to re-sign the APK.</string>
+    <string name="amapDiagClose">Close</string>
+    <string name="amapTestTitle">AMap offline download diagnostics</string>
+    <string name="amapTestSummary">Test downloading Ankang offline data and show the exact status code</string>
 </resources>

@@ -731,4 +731,10 @@
     <string name="shortTitleBurnedEnergy">热量</string>
     <string name="circleStartLabel">开始</string>
     <string name="circlePauseLabel">暂停</string>
+    <string name="amapDiagTitle">高德签名与鉴权信息</string>
+    <string name="amapDiagSummary">查看当前包名、签名SHA1和鉴权结果</string>
+    <string name="amapDiagHelp">高德后台填的包名和签名SHA1必须与这里完全一致（SHA1为40位，不区分大小写）。若鉴权未通过，请按提示核对Key、包名、SHA1是否为重新签名 APK 所用的签名。</string>
+    <string name="amapDiagClose">关闭</string>
+    <string name="amapTestTitle">高德离线下载诊断</string>
+    <string name="amapTestSummary">测试下载安康市离线包，并显示具体状态码（排查下载异常用）</string>
 </resources>
