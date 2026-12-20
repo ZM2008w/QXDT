@@ -37,10 +37,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,6 +90,7 @@ fun RecordingActiveBottomSheet(
     val currentOnCollapsedChange by rememberUpdatedState(onCollapsedChange)
     val accent = RecordingGreen
     val onAccent = Color.White
+    var detailSlot by remember { mutableStateOf<InfoSlot?>(null) }
 
     Column(
         modifier = Modifier
@@ -172,7 +175,7 @@ fun RecordingActiveBottomSheet(
                         modifier = Modifier
                             .weight(1f)
                             .combinedClickable(
-                                onClick = { onSlotClick(slot, false) },
+                                onClick = { if (info != null && info.value.isNotBlank()) detailSlot = info },
                                 onLongClick = { onSlotClick(slot, true) },
                             )
                             .padding(horizontal = 1.dp),
@@ -195,7 +198,7 @@ fun RecordingActiveBottomSheet(
                         )
                         Text(
                             text = info?.value ?: "",
-                            fontSize = 17.sp,
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.Normal,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -222,36 +225,15 @@ fun RecordingActiveBottomSheet(
                 )
                 HoldActionCircle(
                     color = RecordingGreen,
-                    shortPressMessage = stringResource(R.string.recording_please_hold_to_stop),
                     onHold = onStop,
-                    diameter = 152.dp,
+                    diameter = 120.dp,
                     holdMillis = 3000L,
                 ) {
                     Text(
-                        text = stringResource(R.string.recording_total_distance_label),
+                        text = stringResource(R.string.circlePauseLabel),
                         color = Color.White,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Spacer(modifier = Modifier.height(1.dp))
-                    Text(
-                        text = String.format(Locale.US, "%.2f", values.distance / 1000.0),
-                        color = Color.White,
-                        fontSize = 34.sp,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 36.sp,
-                    )
-                    Text(
-                        text = "KM",
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(R.string.recording_hold_to_stop_3s),
-                        color = Color.White.copy(alpha = 0.86f),
-                        fontSize = 9.sp,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
                 ActiveSideStat(
@@ -296,6 +278,36 @@ fun RecordingActiveBottomSheet(
                 }
             }
         }
+    }
+
+    val detail = detailSlot
+    if (detail != null) {
+        val shownValue = detail.valueWithUnit.ifBlank {
+            listOf(detail.value, detail.unit).filter { it.isNotBlank() }.joinToString(" ")
+        }
+        AlertDialog(
+            onDismissRequest = { detailSlot = null },
+            title = {
+                Text(
+                    text = detail.fullTitle.ifBlank { detail.title },
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            },
+            text = {
+                Text(
+                    text = shownValue,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = RecordingGreen,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { detailSlot = null }) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            },
+        )
     }
 }
 

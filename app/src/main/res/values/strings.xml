@@ -725,4 +725,21 @@
 
     <string name="recording_total_distance_label">Total distance</string>
     <string name="recording_hold_to_stop_3s">Hold 3 s to stop</string>
+
+    <string name="shortTitleCurrentTime">Time</string>
+    <string name="shortTitlePauseDuration">Rest</string>
+    <string name="shortTitleDistance">Dist</string>
+    <string name="shortTitleCurrentSpeed">Speed</string>
+    <string name="shortTitleCurrentPace">Pace</string>
+    <string name="shortTitleAvgSpeedMotion">MovAvg</string>
+    <string name="shortTitleAvgSpeedTotal">AllAvg</string>
+    <string name="shortTitleAvgPace">AvgPace</string>
+    <string name="shortTitleAscent">Climb</string>
+    <string name="shortTitleIntensity">Int.</string>
+    <string name="shortTitleCurrentFrequency">Rate</string>
+    <string name="shortTitleAvgFrequency">AvgRate</string>
+    <string name="shortTitleHeartRate">HR</string>
+    <string name="shortTitleBurnedEnergy">Kcal</string>
+    <string name="circleStartLabel">Start</string>
+    <string name="circlePauseLabel">Stop</string>
 </resources>

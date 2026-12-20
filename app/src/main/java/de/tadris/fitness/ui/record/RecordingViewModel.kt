@@ -65,7 +65,14 @@ import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import java.util.concurrent.Semaphore
 
-data class InfoSlot(val slot: Int, val title: String, val value: String)
+data class InfoSlot(
+    val slot: Int,
+    val title: String,
+    val value: String,
+    val fullTitle: String = "",
+    val unit: String = "",
+    val valueWithUnit: String = "",
+)
 
 sealed interface AutoStartUiState {
     data object Idle : AutoStartUiState
@@ -393,7 +400,7 @@ abstract class RecordingViewModel(application: Application) : AndroidViewModel(a
     private fun refreshInfoSlots(e: AggregatedRecordingValuesEvent) {
         val slots = (0..3).map { slot ->
             val data = informationDisplay.getDisplaySlot(e, slot)
-            InfoSlot(slot, data.title, data.value)
+            InfoSlot(slot, data.title, data.value, data.fullTitle, data.unit, data.valueWithUnit)
         }
         _infoSlots.value = slots
     }

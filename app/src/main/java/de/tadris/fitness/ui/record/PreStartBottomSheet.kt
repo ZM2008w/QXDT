@@ -18,7 +18,6 @@
  */
 package de.tadris.fitness.ui.record
 
-import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -67,7 +66,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -265,25 +263,15 @@ fun PreStartBottomSheet(
             )
             HoldActionCircle(
                 color = RecordingGreen,
-                shortPressMessage = stringResource(R.string.recording_please_hold_to_start),
                 onHold = onStart,
-                diameter = 152.dp,
+                diameter = 120.dp,
                 holdMillis = 1500L,
             ) {
                 Text(
-                    text = stringResource(R.string.startWorkoutAction, workoutType.title),
+                    text = stringResource(R.string.circleStartLabel),
                     color = Color.White,
-                    fontSize = 22.sp,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    lineHeight = 26.sp,
-                    maxLines = 2,
-                )
-                Spacer(modifier = Modifier.height(5.dp))
-                Text(
-                    text = stringResource(R.string.recording_hold_to_start),
-                    color = Color.White.copy(alpha = 0.9f),
-                    fontSize = 11.sp,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -417,10 +405,9 @@ private fun SideStatCell(
 @Composable
 fun HoldActionCircle(
     color: Color,
-    shortPressMessage: String,
     onHold: () -> Unit,
     modifier: Modifier = Modifier,
-    diameter: Dp = 152.dp,
+    diameter: Dp = 120.dp,
     holdMillis: Long = 1500L,
     ringColor: Color = Color.White,
     content: @Composable ColumnScope.() -> Unit,
@@ -428,9 +415,7 @@ fun HoldActionCircle(
     val progress = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
-    val context = LocalContext.current
     val currentOnHold by rememberUpdatedState(onHold)
-    val currentMessage by rememberUpdatedState(shortPressMessage)
     var pressing by remember { mutableStateOf(false) }
 
     LaunchedEffect(pressing) {
@@ -502,9 +487,6 @@ fun HoldActionCircle(
                             if (job.isActive) {
                                 job.cancel()
                                 pressing = false
-                                if (progress.value < 0.35f) {
-                                    Toast.makeText(context, currentMessage, Toast.LENGTH_SHORT).show()
-                                }
                                 scope.launch {
                                     progress.animateTo(0f, animationSpec = tween(200))
                                 }

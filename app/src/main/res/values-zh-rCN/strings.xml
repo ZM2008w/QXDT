@@ -153,8 +153,8 @@
     <string name="preferencesUserInterfaceSummary">个性化配置应用</string>
     <string name="preferencesUserInterfaceTitle">用户界面</string>
     <string name="avgSpeedTotalLong">总平均速度</string>
-    <string name="avgSpeedTotalShort">平均速度（全程）</string>
-    <string name="avgSpeedInMotion">平均速度（运动时）</string>
+    <string name="avgSpeedTotalShort">全程速度</string>
+    <string name="avgSpeedInMotion">运动均速</string>
     <string name="enterDescription">请输入描述</string>
     <string name="hintAddWorkout">请点击加号图标，来记录或导入一次锻炼。</string>
     <string name="currentSpeed">当前速度</string>
@@ -219,8 +219,8 @@
     <string name="workoutTypeRowing">划船</string>
     <string name="workoutTypeInlineSkating">轮滑</string>
     <string name="workoutTypeSkateboarding">滑板</string>
-    <string name="workoutTypeHiking">远足郊游</string>
-    <string name="workoutTypeCycling">骑自行车</string>
+    <string name="workoutTypeHiking">徒步</string>
+    <string name="workoutTypeCycling">骑行</string>
     <string name="workoutTypeWalking">步行</string>
     <string name="workoutTypeRunning">跑步</string>
     <string name="height">高度</string>
@@ -239,17 +239,17 @@
     <string name="workoutHeartRate">心率</string>
     <string name="workoutEnergyConsumption">总能量消耗</string>
     <string name="workoutTotalEnergy">总能量</string>
-    <string name="workoutBurnedEnergy">消耗的卡路里</string>
+    <string name="workoutBurnedEnergy">消耗热量</string>
     <string name="workoutTopSpeed">最快速度</string>
     <string name="workoutAvgSpeedLong">平均速度</string>
     <string name="workoutAvgSpeedShort">平均速度</string>
     <string name="workoutSpeed">速度</string>
     <string name="workoutRoute">路线</string>
-    <string name="workoutPace">配速</string>
+    <string name="workoutPace">平均配速</string>
     <string name="workoutDistance">距离</string>
     <string name="workoutEndTime">结束时间</string>
     <string name="workoutStartTime">开始时间</string>
-    <string name="workoutPauseDuration">暂停时长</string>
+    <string name="workoutPauseDuration">休息时长</string>
     <string name="workoutDuration">时长</string>
     <string name="workoutDate">日期</string>
     <string name="workoutTime">时间</string>
@@ -376,12 +376,12 @@
     <plurals name="workoutJump">
         <item quantity="other">跳跃</item>
     </plurals>
-    <string name="workoutTypeTrampolineJumping">蹦床跳</string>
+    <string name="workoutTypeTrampolineJumping">蹦床</string>
     <string name="workoutTypeRopeSkipping">跳绳</string>
     <plurals name="workoutStep">
         <item quantity="other">踏步</item>
     </plurals>
-    <string name="workoutTypeTreadmill">跑步 机</string>
+    <string name="workoutTypeTreadmill">跑步机</string>
     <string name="workoutMaxIntensity">最大强度</string>
     <string name="workoutAvgIntensityShort">平均强度</string>
     <string name="workoutIntensity">强度</string>
@@ -405,7 +405,7 @@
     <string name="autoExportWorkoutExplanation">记录新的锻炼后，GPX 导出文件将保存在这里：</string>
     <string name="pref_announcements_pace_control_title">速度警报</string>
     <string name="workoutAvgFrequencyLong">平均频率</string>
-    <string name="workoutTypePullUps">引体向上</string>
+    <string name="workoutTypePullUps">引体</string>
     <string name="unitHeartRateSensorBattery">%</string>
     <string name="moveStartOfWorkout">剪切开始</string>
     <string name="moveEndOfWorkout">剪切结束</string>
@@ -694,4 +694,21 @@
 
     <string name="recording_total_distance_label">总里程</string>
     <string name="recording_hold_to_stop_3s">长按 3 秒停止</string>
+
+    <string name="shortTitleCurrentTime">时刻</string>
+    <string name="shortTitlePauseDuration">休息</string>
+    <string name="shortTitleDistance">距离</string>
+    <string name="shortTitleCurrentSpeed">现速</string>
+    <string name="shortTitleCurrentPace">现配</string>
+    <string name="shortTitleAvgSpeedMotion">动均</string>
+    <string name="shortTitleAvgSpeedTotal">全均</string>
+    <string name="shortTitleAvgPace">均配</string>
+    <string name="shortTitleAscent">上坡</string>
+    <string name="shortTitleIntensity">强度</string>
+    <string name="shortTitleCurrentFrequency">现频</string>
+    <string name="shortTitleAvgFrequency">均频</string>
+    <string name="shortTitleHeartRate">心率</string>
+    <string name="shortTitleBurnedEnergy">热量</string>
+    <string name="circleStartLabel">开始</string>
+    <string name="circlePauseLabel">暂停</string>
 </resources>
