@@ -58,6 +58,123 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import de.tadris.fitness.R
 
+val SettingsGreen = Color(0xFF12A67C)
+val SettingsTeal = Color(0xFF1F91A4)
+val SettingsBlue = Color(0xFF447FD8)
+val SettingsGrey = Color(0xFF73847C)
+
+/** Applies the clean card-style palette to settings pages only (does not affect the whole app). */
+@Composable
+fun SettingsTheme(content: @Composable () -> Unit) {
+    val base = MaterialTheme.colorScheme
+    val dark = base.background.luminance() < 0.5f
+    val scheme = if (dark) {
+        base.copy(
+            primary = Color(0xFF4ED6AD),
+            onPrimary = Color(0xFF003829),
+            primaryContainer = Color(0xFF0B5A47),
+            onPrimaryContainer = Color(0xFFB8F5E1),
+            secondary = Color(0xFF67C9B0),
+            background = Color(0xFF101714),
+            surface = Color(0xFF101714),
+            surfaceVariant = Color(0xFF1D2A25),
+            onSurfaceVariant = Color(0xFFB8C9C1),
+            outlineVariant = Color(0xFF34453D),
+            surfaceContainerLow = Color(0xFF17211D),
+            surfaceContainer = Color(0xFF1C2924),
+            surfaceContainerHigh = Color(0xFF22322B),
+            surfaceContainerHighest = Color(0xFF2A3B33),
+        )
+    } else {
+        base.copy(
+            primary = SettingsGreen,
+            onPrimary = Color.White,
+            primaryContainer = Color(0xFFD3F3E8),
+            onPrimaryContainer = Color(0xFF064E3B),
+            secondary = SettingsTeal,
+            background = Color(0xFFF3F6F4),
+            surface = Color(0xFFF3F6F4),
+            surfaceVariant = Color(0xFFEAF1ED),
+            onSurfaceVariant = Color(0xFF56655E),
+            outlineVariant = Color(0xFFDEE8E3),
+            surfaceContainerLow = Color.White,
+            surfaceContainer = Color(0xFFF1F5F2),
+            surfaceContainerHigh = Color(0xFFEAF1ED),
+            surfaceContainerHighest = Color(0xFFE3ECE7),
+        )
+    }
+    MaterialTheme(colorScheme = scheme, content = content)
+}
+
+/** A white rounded card that groups related settings. */
+@Composable
+fun SettingsGroup(
+    title: String? = null,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (!title.isNullOrBlank()) {
+            Row(
+                modifier = Modifier.padding(start = 8.dp, top = 18.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(3.dp)
+                        .height(16.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)),
+            tonalElevation = 0.dp,
+        ) {
+            Column(content = content)
+        }
+    }
+}
+
+/** Small colored icon badge used inside settings cards. */
+@Composable
+fun SettingsIcon(painter: Painter, tint: Color = SettingsGreen) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(tint.copy(alpha = 0.15f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painter,
+            contentDescription = null,
+            modifier = Modifier.size(22.dp),
+            tint = tint,
+        )
+    }
+}
+
+@Composable
+fun SettingsDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        thickness = 0.8.dp,
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+    )
+}
+
 @Composable
 fun ClickableSettingsItem(
     title: String,
@@ -67,9 +184,12 @@ fun ClickableSettingsItem(
     onClick: () -> Unit,
 ) {
     ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = supporting?.let { { Text(it) } },
+        headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium) },
+        supportingContent = supporting?.let {
+            { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        },
         leadingContent = icon,
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier
             .clickable(enabled = enabled, onClick = onClick)
             .alpha(if (enabled) 1f else 0.38f),
@@ -80,16 +200,21 @@ fun ClickableSettingsItem(
 fun SwitchSettingsItem(
     title: String,
     supporting: String? = null,
+    icon: @Composable (() -> Unit)? = null,
     checked: Boolean,
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = supporting?.let { { Text(it) } },
+        headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium) },
+        supportingContent = supporting?.let {
+            { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        },
+        leadingContent = icon,
         trailingContent = {
             Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
         },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
             .alpha(if (enabled) 1f else 0.38f),
@@ -103,6 +228,7 @@ fun ListPreferenceItem(
     entryValues: Array<String>,
     selectedValue: String,
     onValueChange: (String) -> Unit,
+    icon: @Composable (() -> Unit)? = null,
     itemSupportingContent: (@Composable (index: Int) -> Unit)? = null,
 ) {
     var showDialog by remember { mutableStateOf(false) }
@@ -113,6 +239,7 @@ fun ListPreferenceItem(
     ClickableSettingsItem(
         title = title,
         supporting = currentLabel,
+        icon = icon,
         onClick = { showDialog = true },
     )
 
@@ -255,7 +382,8 @@ fun SettingsCategory(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 8.dp),
+        modifier = Modifier.padding(start = 20.dp, top = 18.dp, end = 16.dp, bottom = 8.dp),
     )
 }

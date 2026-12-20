@@ -8,7 +8,7 @@
  *     the Free Software Foundation, either version 3 of the License, or
  *     (at your option) any later version.
  *
- *     FitoTrack is distributed in the hope that it will be useful,
+ * FitoTrack is distributed in the hope that it will be useful,
  *     but WITHOUT ANY WARRANTY; without even the implied warranty of
  *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  *     GNU General Public License for more details.
@@ -19,8 +19,8 @@
 
 package de.tadris.fitness.ui.settings
 
+import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -30,25 +30,39 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -66,10 +80,14 @@ import de.tadris.fitness.ui.map.TrackStyles
 import androidx.core.graphics.createBitmap
 import java.io.File
 import java.io.IOException
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun InterfaceSettingsScreen(onBack: () -> Unit) {
+fun InterfaceSettingsScreen(
+    onBack: () -> Unit,
+    onNavigateToProfile: () -> Unit = {},
+) {
     val context = LocalContext.current
     val instance = remember { Instance.getInstance(context) }
     val prefs = remember { instance.userPreferences }
@@ -97,6 +115,13 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
         )
     }
     var importingMap by remember { mutableStateOf(false) }
+
+    // --- AMap key and road announcements (moved into the map group) ---
+    var amapKey by remember { mutableStateOf(prefs.amapKey) }
+    var roadAnnouncementEnabled by remember { mutableStateOf(prefs.amapRoadAnnouncementEnabled) }
+    var mapTextScale by remember { mutableFloatStateOf(prefs.mapTextScale.coerceIn(0.8f, 2.5f)) }
+    var showAmapKeyDialog by remember { mutableStateOf(false) }
+    var amapKeyInput by remember { mutableStateOf(amapKey) }
 
     // --- Appearance ---
     var themeSetting by remember { mutableStateOf(prefs.themeSetting) }
@@ -185,253 +210,393 @@ fun InterfaceSettingsScreen(onBack: () -> Unit) {
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.preferencesUserInterfaceTitle)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = null,
+    SettingsTheme {
+        if (showAmapKeyDialog) {
+            AlertDialog(
+                onDismissRequest = { showAmapKeyDialog = false },
+                title = { Text(stringResource(R.string.amapKeyTitle)) },
+                text = {
+                    Column {
+                        Text(
+                            text = stringResource(R.string.amapKeyDialogHelp),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = amapKeyInput,
+                            onValueChange = { amapKeyInput = it },
+                            label = { Text(stringResource(R.string.amapKeyDialogHint)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val value = amapKeyInput.trim()
+                        prefs.amapKey = value
+                        amapKey = value
+                        showAmapKeyDialog = false
+                    }) {
+                        Text(stringResource(R.string.save))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showAmapKeyDialog = false }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
             )
-        },
-    ) { padding ->
-        LazyColumn(contentPadding = padding) {
+        }
 
-            // Language (API 33+ only — system per-app language picker)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                item {
-                    ClickableSettingsItem(
-                        title = stringResource(R.string.language),
-                        onClick = {
-                            context.startActivity(
-                                Intent(Settings.ACTION_APP_LOCALE_SETTINGS).apply {
-                                    data = Uri.parse("package:${context.packageName}")
-                                }
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.preferencesUserInterfaceTitle)) },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                    ),
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = null,
                             )
-                        },
-                    )
-                }
-            }
-
-            item {
-                ListPreferenceItem(
-                    title = stringResource(R.string.pref_unit_system),
-                    entries = stringArrayResource(R.array.pref_unit_systems),
-                    entryValues = stringArrayResource(R.array.pref_unit_system_values),
-                    selectedValue = unitSystemId,
-                    onValueChange = { value ->
-                        unitSystemId = value
-                        prefs.distanceUnitSystemId = value
-                    },
-                )
-            }
-
-            item {
-                SettingsCategory(title = stringResource(R.string.preferencesCategoryMap))
-            }
-
-            item {
-                ListPreferenceItem(
-                    title = stringResource(R.string.mapStyle),
-                    entries = stringArrayResource(R.array.pref_map_layers),
-                    entryValues = stringArrayResource(R.array.pref_map_layers_values),
-                    selectedValue = mapStyle,
-                    onValueChange = { value ->
-                        mapStyle = value
-                        prefs.mapStyle = value
-                    },
-                )
-            }
-
-            item {
-                ListPreferenceItem(
-                    title = stringResource(R.string.mapTheme),
-                    entries = stringArrayResource(R.array.pref_map_theme),
-                    entryValues = stringArrayResource(R.array.pref_map_theme_values),
-                    selectedValue = mapTheme,
-                    onValueChange = { value ->
-                        mapTheme = value
-                        prefs.mapTheme = value
-                    },
-                )
-            }
-
-            item {
-                ListPreferenceItem(
-                    title = stringResource(R.string.prefTrackStyleUsageTitle),
-                    entries = stringArrayResource(R.array.pref_track_style_usage),
-                    entryValues = stringArrayResource(R.array.pref_track_style_usage_values),
-                    selectedValue = trackStyleMode,
-                    onValueChange = { value ->
-                        trackStyleMode = value
-                        prefs.trackStyleMode = value
-                    },
-                )
-            }
-
-            item {
-                val trackStyleValues = stringArrayResource(R.array.pref_track_style_values)
-                ListPreferenceItem(
-                    title = stringResource(R.string.trackStyle),
-                    entries = stringArrayResource(R.array.pref_track_style),
-                    entryValues = trackStyleValues,
-                    selectedValue = trackStyle,
-                    onValueChange = { value ->
-                        trackStyle = value
-                        prefs.trackStyle = value
-                    },
-                    itemSupportingContent = { index ->
-                        val strategy = remember(trackStyleValues[index]) {
-                            TrackStyles.gradientStrategy(trackStyleValues[index])
-                        }
-                        if (strategy != null) {
-                            GradientSwatch(strategy)
                         }
                     },
                 )
-            }
-
-            item {
-                val isOffline = mapStyle == "offline"
-                ClickableSettingsItem(
-                    title = stringResource(R.string.pref_map_directory),
-                    supporting = if (isOffline) offlineMapDir.ifEmpty { null } else stringResource(R.string.offlineMapRequiresOfflineStyle),
-                    enabled = isOffline,
-                    onClick = { folderPickerLauncher.launch(null) },
-                )
-            }
-
-            item {
-                ClickableSettingsItem(
-                    title = stringResource(R.string.importOfflineMapTitle),
-                    supporting = when {
-                        importingMap -> stringResource(R.string.importOfflineMapImporting)
-                        importedMapName != null -> stringResource(R.string.importOfflineMapImported, importedMapName!!)
-                        else -> stringResource(R.string.importOfflineMapSummary)
-                    },
-                    icon = { Icon(painter = painterResource(R.drawable.ic_storage), contentDescription = null) },
-                    enabled = !importingMap,
-                    onClick = { importMapLauncher.launch(arrayOf("*/*")) },
-                )
-            }
-
-            item {
-                val isOffline = mapStyle == "offline"
-                ClickableSettingsItem(
-                    title = stringResource(R.string.downloadMapsTitle),
-                    supporting = if (!isOffline) stringResource(R.string.offlineMapRequiresOfflineStyle) else null,
-                    enabled = isOffline,
-                    onClick = {
-                        val mapDir = prefs.offlineMapDirectoryName
-                        if (mapDir != null) {
-                            val docFile = DocumentFile.fromTreeUri(context, Uri.parse(mapDir))
-                            if (docFile != null && docFile.canWrite()) {
-                                context.startActivity(
-                                    Intent(context, DownloadMapsActivity::class.java)
-                                )
-                                return@ClickableSettingsItem
-                            }
-                        }
-                        Toast.makeText(
-                            context,
-                            R.string.downloadMapsSpecifyDirectory,
-                            Toast.LENGTH_LONG
-                        ).show()
-                    },
-                )
-            }
-
-            item {
-                SettingsCategory(title = stringResource(R.string.preferencesCategoryAppearance))
-            }
-
-            item {
-                ListPreferenceItem(
-                    title = stringResource(R.string.theme),
-                    entries = stringArrayResource(R.array.pref_theme_setting),
-                    entryValues = stringArrayResource(R.array.pref_theme_setting_values),
-                    selectedValue = themeSetting,
-                    onValueChange = { value ->
-                        themeSetting = value
-                        prefs.themeSetting = value
-                        Toast.makeText(context, R.string.hintRestart, Toast.LENGTH_LONG).show()
-                    },
-                )
-            }
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            },
+        ) { padding ->
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+            ) {
                 item {
-                    SwitchSettingsItem(
-                        title = stringResource(R.string.pref_use_system_colors),
-                        checked = useSystemColors,
-                        onCheckedChange = { value ->
-                            useSystemColors = value
-                            prefs.useSystemColors = value
-                            Toast.makeText(context, R.string.hintRestart, Toast.LENGTH_LONG).show()
-                        },
-                    )
+                    SettingsGroup(title = stringResource(R.string.settingsGroupGeneral)) {
+                        ClickableSettingsItem(
+                            title = stringResource(R.string.preferencesProfileTitle),
+                            supporting = stringResource(R.string.preferencesProfileSummary),
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_person), SettingsGreen) },
+                            onClick = onNavigateToProfile,
+                        )
+
+                        // Language (API 33+ only — system per-app language picker)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            SettingsDivider()
+                            ClickableSettingsItem(
+                                title = stringResource(R.string.language),
+                                icon = { SettingsIcon(painterResource(R.drawable.ic_info), SettingsTeal) },
+                                onClick = {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_APP_LOCALE_SETTINGS).apply {
+                                            data = Uri.parse("package:${context.packageName}")
+                                        }
+                                    )
+                                },
+                            )
+                        }
+
+                        SettingsDivider()
+                        ListPreferenceItem(
+                            title = stringResource(R.string.pref_unit_system),
+                            entries = stringArrayResource(R.array.pref_unit_systems),
+                            entryValues = stringArrayResource(R.array.pref_unit_system_values),
+                            selectedValue = unitSystemId,
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_swap_vertical), SettingsTeal) },
+                            onValueChange = { value ->
+                                unitSystemId = value
+                                prefs.distanceUnitSystemId = value
+                            },
+                        )
+                    }
                 }
-            }
 
-            item {
-                ListPreferenceItem(
-                    title = stringResource(R.string.preferenceDateFormat),
-                    entries = stringArrayResource(R.array.pref_date_format),
-                    entryValues = stringArrayResource(R.array.pref_date_format_values),
-                    selectedValue = dateFormat,
-                    onValueChange = { value ->
-                        dateFormat = value
-                        prefs.dateFormatSetting = value
-                    },
-                )
-            }
+                item {
+                    SettingsGroup(title = stringResource(R.string.settingsGroupMapAnnouncement)) {
+                        ListPreferenceItem(
+                            title = stringResource(R.string.mapStyle),
+                            entries = stringArrayResource(R.array.pref_map_layers),
+                            entryValues = stringArrayResource(R.array.pref_map_layers_values),
+                            selectedValue = mapStyle,
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_map_zoomout), SettingsTeal) },
+                            onValueChange = { value ->
+                                mapStyle = value
+                                prefs.mapStyle = value
+                            },
+                        )
 
-            item {
-                ListPreferenceItem(
-                    title = stringResource(R.string.preferenceTimeFormat),
-                    entries = stringArrayResource(R.array.pref_time_format),
-                    entryValues = stringArrayResource(R.array.pref_time_format_values),
-                    selectedValue = timeFormat,
-                    onValueChange = { value ->
-                        timeFormat = value
-                        prefs.timeFormatSetting = value
-                    },
-                )
-            }
+                        SettingsDivider()
+                        ListPreferenceItem(
+                            title = stringResource(R.string.mapTheme),
+                            entries = stringArrayResource(R.array.pref_map_theme),
+                            entryValues = stringArrayResource(R.array.pref_map_theme_values),
+                            selectedValue = mapTheme,
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_palette), SettingsTeal) },
+                            onValueChange = { value ->
+                                mapTheme = value
+                                prefs.mapTheme = value
+                            },
+                        )
 
-            item {
-                ListPreferenceItem(
-                    title = stringResource(R.string.preferenceFirstDayOfWeek),
-                    entries = stringArrayResource(R.array.pref_first_day_of_week),
-                    entryValues = stringArrayResource(R.array.pref_first_day_of_week_values),
-                    selectedValue = firstDayOfWeek,
-                    onValueChange = { value ->
-                        firstDayOfWeek = value
-                        sharedPrefs.edit().putString("firstDayOfWeek", value).apply()
-                    },
-                )
-            }
+                        SettingsDivider()
+                        ListPreferenceItem(
+                            title = stringResource(R.string.prefTrackStyleUsageTitle),
+                            entries = stringArrayResource(R.array.pref_track_style_usage),
+                            entryValues = stringArrayResource(R.array.pref_track_style_usage_values),
+                            selectedValue = trackStyleMode,
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_record_24dp), SettingsTeal) },
+                            onValueChange = { value ->
+                                trackStyleMode = value
+                                prefs.trackStyleMode = value
+                            },
+                        )
 
-            item {
-                ListPreferenceItem(
-                    title = stringResource(R.string.pref_energy_unit),
-                    entries = stringArrayResource(R.array.pref_energy_units),
-                    entryValues = stringArrayResource(R.array.pref_energy_unit_values),
-                    selectedValue = energyUnit,
-                    onValueChange = { value ->
-                        energyUnit = value
-                        prefs.energyUnit = value
-                    },
-                )
+                        SettingsDivider()
+                        val trackStyleValues = stringArrayResource(R.array.pref_track_style_values)
+                        ListPreferenceItem(
+                            title = stringResource(R.string.trackStyle),
+                            entries = stringArrayResource(R.array.pref_track_style),
+                            entryValues = trackStyleValues,
+                            selectedValue = trackStyle,
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_bar_chart), SettingsTeal) },
+                            onValueChange = { value ->
+                                trackStyle = value
+                                prefs.trackStyle = value
+                            },
+                            itemSupportingContent = { index ->
+                                val strategy = remember(trackStyleValues[index]) {
+                                    TrackStyles.gradientStrategy(trackStyleValues[index])
+                                }
+                                if (strategy != null) {
+                                    GradientSwatch(strategy)
+                                }
+                            },
+                        )
+
+                        SettingsDivider()
+                        val isOffline = mapStyle == "offline"
+                        ClickableSettingsItem(
+                            title = stringResource(R.string.pref_map_directory),
+                            supporting = when {
+                                !isOffline -> stringResource(R.string.offlineMapRequiresOfflineStyle)
+                                offlineMapDir.isNotBlank() -> friendlyDirectoryName(context, offlineMapDir)
+                                else -> null
+                            },
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_storage), SettingsTeal) },
+                            enabled = isOffline,
+                            onClick = { folderPickerLauncher.launch(null) },
+                        )
+
+                        SettingsDivider()
+                        ClickableSettingsItem(
+                            title = stringResource(R.string.importOfflineMapTitle),
+                            supporting = when {
+                                importingMap -> stringResource(R.string.importOfflineMapImporting)
+                                importedMapName != null -> stringResource(R.string.importOfflineMapImported, importedMapName!!)
+                                else -> stringResource(R.string.importOfflineMapSummary)
+                            },
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_storage), SettingsGreen) },
+                            enabled = !importingMap,
+                            onClick = { importMapLauncher.launch(arrayOf("*/*")) },
+                        )
+
+                        SettingsDivider()
+                        ClickableSettingsItem(
+                            title = stringResource(R.string.downloadMapsTitle),
+                            supporting = if (!isOffline) stringResource(R.string.offlineMapRequiresOfflineStyle) else null,
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_map_zoomout), SettingsBlue) },
+                            enabled = isOffline,
+                            onClick = {
+                                val mapDir = prefs.offlineMapDirectoryName
+                                if (mapDir != null) {
+                                    val docFile = DocumentFile.fromTreeUri(context, Uri.parse(mapDir))
+                                    if (docFile != null && docFile.canWrite()) {
+                                        context.startActivity(
+                                            Intent(context, DownloadMapsActivity::class.java)
+                                        )
+                                        return@ClickableSettingsItem
+                                    }
+                                }
+                                Toast.makeText(
+                                    context,
+                                    R.string.downloadMapsSpecifyDirectory,
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            },
+                        )
+
+                        SettingsDivider()
+                        ClickableSettingsItem(
+                            title = stringResource(R.string.amapKeyTitle),
+                            supporting = if (amapKey.isBlank()) {
+                                stringResource(R.string.amapKeySummaryNotSet)
+                            } else {
+                                stringResource(R.string.amapKeySummarySet, maskAmapKey(amapKey))
+                            },
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_map_zoomout), SettingsGreen) },
+                            onClick = {
+                                amapKeyInput = amapKey
+                                showAmapKeyDialog = true
+                            },
+                        )
+
+                        SettingsDivider()
+                        SwitchSettingsItem(
+                            title = stringResource(R.string.amapRoadAnnouncementTitle),
+                            supporting = stringResource(R.string.amapRoadAnnouncementSummary),
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_record_24dp), SettingsGreen) },
+                            checked = roadAnnouncementEnabled,
+                            onCheckedChange = {
+                                roadAnnouncementEnabled = it
+                                prefs.amapRoadAnnouncementEnabled = it
+                            },
+                        )
+
+                        SettingsDivider()
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                SettingsIcon(painterResource(R.drawable.ic_map_zoomout), SettingsTeal)
+                                Spacer(modifier = Modifier.width(16.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.mapTextScaleTitle),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Text(
+                                            text = String.format(Locale.US, "%.1f×", mapTextScale),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.mapTextScaleSummary),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text("0.8×", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("2.5×", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Slider(
+                                value = mapTextScale,
+                                onValueChange = { raw ->
+                                    val snapped = (Math.round(raw * 10f) / 10f).coerceIn(0.8f, 2.5f)
+                                    mapTextScale = snapped
+                                    prefs.mapTextScale = snapped
+                                },
+                                valueRange = 0.8f..2.5f,
+                                steps = 16,
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    SettingsGroup(title = stringResource(R.string.preferencesCategoryAppearance)) {
+                        ListPreferenceItem(
+                            title = stringResource(R.string.theme),
+                            entries = stringArrayResource(R.array.pref_theme_setting),
+                            entryValues = stringArrayResource(R.array.pref_theme_setting_values),
+                            selectedValue = themeSetting,
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_palette), SettingsBlue) },
+                            onValueChange = { value ->
+                                themeSetting = value
+                                prefs.themeSetting = value
+                                Toast.makeText(context, R.string.hintRestart, Toast.LENGTH_LONG).show()
+                            },
+                        )
+
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            SettingsDivider()
+                            SwitchSettingsItem(
+                                title = stringResource(R.string.pref_use_system_colors),
+                                icon = { SettingsIcon(painterResource(R.drawable.ic_palette), SettingsGreen) },
+                                checked = useSystemColors,
+                                onCheckedChange = { value ->
+                                    useSystemColors = value
+                                    prefs.useSystemColors = value
+                                    Toast.makeText(context, R.string.hintRestart, Toast.LENGTH_LONG).show()
+                                },
+                            )
+                        }
+
+                        SettingsDivider()
+                        ListPreferenceItem(
+                            title = stringResource(R.string.preferenceDateFormat),
+                            entries = stringArrayResource(R.array.pref_date_format),
+                            entryValues = stringArrayResource(R.array.pref_date_format_values),
+                            selectedValue = dateFormat,
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_record_24dp), SettingsBlue) },
+                            onValueChange = { value ->
+                                dateFormat = value
+                                prefs.dateFormatSetting = value
+                            },
+                        )
+
+                        SettingsDivider()
+                        ListPreferenceItem(
+                            title = stringResource(R.string.preferenceTimeFormat),
+                            entries = stringArrayResource(R.array.pref_time_format),
+                            entryValues = stringArrayResource(R.array.pref_time_format_values),
+                            selectedValue = timeFormat,
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_timer), SettingsBlue) },
+                            onValueChange = { value ->
+                                timeFormat = value
+                                prefs.timeFormatSetting = value
+                            },
+                        )
+
+                        SettingsDivider()
+                        ListPreferenceItem(
+                            title = stringResource(R.string.preferenceFirstDayOfWeek),
+                            entries = stringArrayResource(R.array.pref_first_day_of_week),
+                            entryValues = stringArrayResource(R.array.pref_first_day_of_week_values),
+                            selectedValue = firstDayOfWeek,
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_list), SettingsBlue) },
+                            onValueChange = { value ->
+                                firstDayOfWeek = value
+                                sharedPrefs.edit().putString("firstDayOfWeek", value).apply()
+                            },
+                        )
+
+                        SettingsDivider()
+                        ListPreferenceItem(
+                            title = stringResource(R.string.pref_energy_unit),
+                            entries = stringArrayResource(R.array.pref_energy_units),
+                            entryValues = stringArrayResource(R.array.pref_energy_unit_values),
+                            selectedValue = energyUnit,
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_bar_chart), SettingsGreen) },
+                            onValueChange = { value ->
+                                energyUnit = value
+                                prefs.energyUnit = value
+                            },
+                        )
+                    }
+                }
             }
         }
     }
-
 }
 
 @Composable
@@ -458,7 +623,7 @@ private fun GradientSwatch(drawable: GradientColoringStrategy) {
 }
 
 
-private fun queryMapDisplayName(context: android.content.Context, uri: Uri): String {
+private fun queryMapDisplayName(context: Context, uri: Uri): String {
     var name: String? = null
     context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
         if (cursor.moveToFirst()) {
@@ -467,4 +632,21 @@ private fun queryMapDisplayName(context: android.content.Context, uri: Uri): Str
         }
     }
     return (name ?: uri.lastPathSegment ?: "imported.map").substringAfterLast('/').ifBlank { "imported.map" }
+}
+
+private fun friendlyDirectoryName(context: Context, raw: String): String {
+    val fromDocument = runCatching {
+        DocumentFile.fromTreeUri(context, Uri.parse(raw))?.name
+    }.getOrNull()
+    if (!fromDocument.isNullOrBlank()) return fromDocument
+    return Uri.decode(raw).substringAfterLast('/').substringAfterLast(':').ifBlank { raw }
+}
+
+private fun maskAmapKey(key: String): String {
+    val trimmed = key.trim()
+    return if (trimmed.length <= 8) {
+        "••••••"
+    } else {
+        trimmed.take(4) + "••••" + trimmed.takeLast(4)
+    }
 }

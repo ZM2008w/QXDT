@@ -668,4 +668,11 @@
     <string name="importOfflineMapImporting">正在导入地图文件…</string>
     <string name="importOfflineMapSuccess">离线地图已导入：%1$s</string>
     <string name="importOfflineMapFailed">导入失败：%1$s</string>
+
+    <string name="settingsGroupWorkouts">运动与记录</string>
+    <string name="settingsGroupInterface">界面与显示</string>
+    <string name="settingsGroupData">数据与备份</string>
+    <string name="settingsGroupOther">其他</string>
+    <string name="settingsGroupGeneral">个人与通用</string>
+    <string name="settingsGroupMapAnnouncement">地图与播报</string>
 </resources>

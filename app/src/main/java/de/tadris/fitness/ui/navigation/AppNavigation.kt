@@ -261,9 +261,6 @@ fun AppNavigation(
                 onNavigateToRecordingSettings = {
                     navController.navigate(Route.RecordingSettings)
                 },
-                onNavigateToProfile = {
-                    navController.navigate(Route.ProfileSettings)
-                },
                 onNavigateToStepTracking = {
                     navController.navigate(Route.StepsOverview)
                 },
@@ -311,6 +308,9 @@ fun AppNavigation(
         composable<Route.InterfaceSettings> {
             InterfaceSettingsScreen(
                 onBack = { navController.popBackStack() },
+                onNavigateToProfile = {
+                    navController.navigate(Route.ProfileSettings)
+                },
             )
         }
         composable<Route.RecordingSettings> {

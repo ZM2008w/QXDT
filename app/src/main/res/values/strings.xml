@@ -699,4 +699,11 @@
     <string name="importOfflineMapImporting">Importing map file…</string>
     <string name="importOfflineMapSuccess">Offline map imported: %1$s</string>
     <string name="importOfflineMapFailed">Import failed: %1$s</string>
+
+    <string name="settingsGroupWorkouts">Workouts</string>
+    <string name="settingsGroupInterface">Interface &amp; display</string>
+    <string name="settingsGroupData">Data &amp; backup</string>
+    <string name="settingsGroupOther">Other</string>
+    <string name="settingsGroupGeneral">Profile &amp; general</string>
+    <string name="settingsGroupMapAnnouncement">Map &amp; announcements</string>
 </resources>
