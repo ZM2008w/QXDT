@@ -661,6 +661,9 @@
 
     <string name="mapTextScaleTitle">地图字体大小</string>
     <string name="mapTextScaleSummary">调节离线地图上路名的文字大小（0.8～2.5 倍，默认 1.5 倍），返回首页后生效</string>
+    <string name="detailedOfflineMapTitle">详细离线地图</string>
+    <string name="detailedOfflineMapSummary">打开：使用更详细的地图样式，显示公园、绿地、景点和更多道路名称；关闭：使用原来的默认地图样式</string>
+    <string name="detailedOfflineMapHint">已保存，返回首页后生效</string>
 
     <string name="importOfflineMapTitle">导入离线地图文件</string>
     <string name="importOfflineMapSummary">选择 .map 地图文件（可通过 MT 管理器“选择”），软件会复制到内部保存，不再依赖内存卡挂载</string>

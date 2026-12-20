@@ -57,6 +57,9 @@ class UserPreferences(private val context: Context) : PreferenceProvider {
 
     var amapRoadAnnouncementEnabled by BooleanSharedPreference("amapRoadAnnouncementEnabled", true)
 
+    // 离线地图详细样式：关闭时保持原来的内置默认样式，打开后使用内置详细主题
+    var detailedOfflineMap by BooleanSharedPreference("detailedOfflineMap", false)
+
     // 离线地图路名字体缩放倍数，默认 1.5 倍
     var mapTextScale by FloatSharedPreference("mapTextScale", 1.5f)
 

@@ -119,6 +119,7 @@ fun InterfaceSettingsScreen(
     // --- AMap key and road announcements (moved into the map group) ---
     var amapKey by remember { mutableStateOf(prefs.amapKey) }
     var roadAnnouncementEnabled by remember { mutableStateOf(prefs.amapRoadAnnouncementEnabled) }
+    var detailedOfflineMap by remember { mutableStateOf(prefs.detailedOfflineMap) }
     var mapTextScale by remember { mutableFloatStateOf(prefs.mapTextScale.coerceIn(0.8f, 2.5f)) }
     var showAmapKeyDialog by remember { mutableStateOf(false) }
     var amapKeyInput by remember { mutableStateOf(amapKey) }
@@ -401,6 +402,24 @@ fun InterfaceSettingsScreen(
                             icon = { SettingsIcon(painterResource(R.drawable.ic_storage), SettingsGreen) },
                             enabled = !importingMap,
                             onClick = { importMapLauncher.launch(arrayOf("*/*")) },
+                        )
+
+                        SettingsDivider()
+                        SwitchSettingsItem(
+                            title = stringResource(R.string.detailedOfflineMapTitle),
+                            supporting = if (!isOffline) {
+                                stringResource(R.string.offlineMapRequiresOfflineStyle)
+                            } else {
+                                stringResource(R.string.detailedOfflineMapSummary)
+                            },
+                            icon = { SettingsIcon(painterResource(R.drawable.ic_map_zoomout), SettingsGreen) },
+                            checked = detailedOfflineMap,
+                            enabled = isOffline,
+                            onCheckedChange = { value ->
+                                detailedOfflineMap = value
+                                prefs.detailedOfflineMap = value
+                                Toast.makeText(context, R.string.detailedOfflineMapHint, Toast.LENGTH_SHORT).show()
+                            },
                         )
 
                         SettingsDivider()

@@ -692,6 +692,9 @@
 
     <string name="mapTextScaleTitle">Map text size</string>
     <string name="mapTextScaleSummary">Adjust the size of road labels on offline maps (0.8×–2.5×, default 1.5×). Takes effect after returning to the home screen.</string>
+    <string name="detailedOfflineMapTitle">Detailed offline map</string>
+    <string name="detailedOfflineMapSummary">On: use a more detailed map style with parks, green areas, sights and more road names. Off: use the original default map style.</string>
+    <string name="detailedOfflineMapHint">Saved. Takes effect after returning to the home screen.</string>
 
     <string name="importOfflineMapTitle">Import offline map file</string>
     <string name="importOfflineMapSummary">Pick a .map file (for example via the “选择” entry in MT Manager). It is copied into app storage and no longer depends on the SD card mount.</string>

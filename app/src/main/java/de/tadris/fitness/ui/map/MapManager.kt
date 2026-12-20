@@ -38,6 +38,7 @@ import org.mapsforge.map.layer.renderer.TileRendererLayer
 import org.mapsforge.map.model.DisplayModel
 import org.mapsforge.map.reader.MapFile
 import org.mapsforge.map.rendertheme.XmlRenderTheme
+import org.mapsforge.map.rendertheme.XmlRenderThemeMenuCallback
 import org.mapsforge.map.rendertheme.ZipRenderTheme
 import org.mapsforge.map.rendertheme.ZipXmlThemeResourceProvider
 import java.io.BufferedInputStream
@@ -129,6 +130,12 @@ class MapManager(private val activity: Activity) {
         var theme: XmlRenderTheme? = null
         var loadedMaps = 0
 
+        // 设置里的“详细离线地图”开关打开时，优先使用内置详细主题；
+        // 关闭时不加载它，完全沿用原来的默认主题/外部主题逻辑。
+        if (userPreferences.detailedOfflineMap) {
+            theme = loadBundledDetailedTheme()
+        }
+
         // 1. 优先读取通过“导入离线地图文件”保存在应用内部目录的地图。
         //    这种方式不依赖外部存储卡挂载，也不依赖文件夹授权。
         val internalDir = File(activity.filesDir, "offline_maps")
@@ -202,6 +209,55 @@ class MapManager(private val activity: Activity) {
 
         sync {
             mapView.layerManager.layers.add(0, renderLayer)
+        }
+    }
+
+    private fun loadBundledDetailedTheme(): XmlRenderTheme? {
+        return try {
+            val resourceProvider = ZipXmlThemeResourceProvider(
+                ZipInputStream(BufferedInputStream(activity.assets.open(BUNDLED_DETAILED_THEME_ASSET)))
+            )
+            val xmlThemes = resourceProvider.xmlThemes
+            Log.i(TAG, "内置详细离线主题包 XML: $xmlThemes")
+            // Elevate.zip 里同时带 Elements.xml 和 Elevate.xml，这里明确选 Elevate.xml
+            val selectedTheme = xmlThemes.firstOrNull {
+                it.equals("Elevate.xml", ignoreCase = true) ||
+                        it.endsWith("/Elevate.xml", ignoreCase = true)
+            } ?: xmlThemes.firstOrNull {
+                !it.equals("Elements.xml", ignoreCase = true) &&
+                        !it.endsWith("/Elements.xml", ignoreCase = true)
+            }
+            if (selectedTheme != null) {
+                Log.i(TAG, "启用内置详细离线地图样式: $selectedTheme")
+                val zipTheme = ZipRenderTheme(selectedTheme, resourceProvider)
+                // Elevate 有 stylemenu：不传回调会让所有禁用图层也一起画出来。
+                // 这里按主题的默认样式（elv-hiking）选择对应分类，并打开它默认启用的叠加层。
+                zipTheme.setMenuCallback(XmlRenderThemeMenuCallback { menuStyle ->
+                    val baseLayer = menuStyle.getLayer(menuStyle.defaultValue)
+                    if (baseLayer == null) {
+                        Log.w(TAG, "详细主题缺少默认样式: ${menuStyle.defaultValue}")
+                        null
+                    } else {
+                        val categories = baseLayer.categories.toMutableSet()
+                        for (overlay in baseLayer.overlays) {
+                            if (overlay.isEnabled) {
+                                categories.addAll(overlay.categories)
+                            }
+                        }
+                        Log.i(TAG, "详细主题样式: ${menuStyle.defaultValue}, 分类数=${categories.size}")
+                        categories
+                    }
+                })
+                zipTheme
+            } else {
+                Log.e(TAG, "内置详细主题包里没有找到可用主题")
+                showMapError("详细离线地图主题加载失败，已回退默认地图样式")
+                null
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "内置详细离线地图主题加载失败", e)
+            showMapError("详细离线地图主题加载失败，已回退默认地图样式")
+            null
         }
     }
 
@@ -289,6 +345,7 @@ class MapManager(private val activity: Activity) {
 
     companion object {
         private const val TAG = "FitoTrackMapManager"
+        private const val BUNDLED_DETAILED_THEME_ASSET = "mapsforge/Elevate.zip"
         private const val OFFLINE_TEXT_SCALE_MIN = 0.8f
         private const val OFFLINE_TEXT_SCALE_MAX = 2.5f
         private val DARK_MODE_BACKGROUND_COLOR = 0xFF121212.toInt()
