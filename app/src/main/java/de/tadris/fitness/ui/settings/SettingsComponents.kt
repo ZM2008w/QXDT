@@ -199,6 +199,7 @@ fun ClickableSettingsItem(
     title: String,
     supporting: String? = null,
     icon: @Composable (() -> Unit)? = null,
+    trailing: @Composable (() -> Unit)? = null,
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
@@ -208,6 +209,7 @@ fun ClickableSettingsItem(
             { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         },
         leadingContent = icon,
+        trailingContent = trailing,
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier
             .clickable(enabled = enabled, onClick = onClick)

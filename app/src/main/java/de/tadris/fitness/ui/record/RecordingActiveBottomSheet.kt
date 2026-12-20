@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -57,10 +56,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.tadris.fitness.R
-import de.tadris.fitness.recording.RecordingState
 import de.tadris.fitness.recording.event.AggregatedRecordingValuesEvent
 import de.tadris.fitness.util.unit.DistanceUnitUtils
 import de.tadris.fitness.util.unit.EnergyUnitUtils
@@ -73,13 +72,11 @@ fun RecordingActiveBottomSheet(
     activeDuration: Long,
     values: AggregatedRecordingValuesEvent,
     infoSlots: List<InfoSlot>,
-    recordingState: RecordingState,
     distanceUnitUtils: DistanceUnitUtils,
     energyUnitUtils: EnergyUnitUtils,
     currentSpeedText: String = "--",
     collapsed: Boolean = false,
     onCollapsedChange: (Boolean) -> Unit = {},
-    onPauseResume: () -> Unit,
     onStop: () -> Unit,
     onSlotClick: (slot: Int, isLongClick: Boolean) -> Unit,
 ) {
@@ -89,8 +86,8 @@ fun RecordingActiveBottomSheet(
     var dragTotal by remember { mutableStateOf(0f) }
     val currentCollapsed by rememberUpdatedState(collapsed)
     val currentOnCollapsedChange by rememberUpdatedState(onCollapsedChange)
-    val accent = MaterialTheme.colorScheme.primary
-    val onAccent = MaterialTheme.colorScheme.onPrimary
+    val accent = RecordingGreen
+    val onAccent = Color.White
 
     Column(
         modifier = Modifier
@@ -145,7 +142,7 @@ fun RecordingActiveBottomSheet(
             )
             Spacer(modifier = Modifier.height(navBottomPadding + 10.dp))
         } else {
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
@@ -155,11 +152,12 @@ fun RecordingActiveBottomSheet(
                         RoundedCornerShape(2.dp),
                     )
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // 顶部四个可长按更换的统计格
+            // 顶部四个可长按更换的统计格：四等分，文字不挤在一起
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.Top,
             ) {
                 for (slot in 0..3) {
@@ -176,38 +174,41 @@ fun RecordingActiveBottomSheet(
                             .combinedClickable(
                                 onClick = { onSlotClick(slot, false) },
                                 onLongClick = { onSlotClick(slot, true) },
-                            ),
+                            )
+                            .padding(horizontal = 1.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Icon(
                             painter = painterResource(iconRes),
                             contentDescription = null,
                             tint = accent,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(23.dp),
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = info?.title ?: "",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                         Text(
                             text = info?.value ?: "",
-                            fontSize = 20.sp,
+                            fontSize = 17.sp,
                             fontWeight = FontWeight.Normal,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // 中间：热量 + 显示总公里数的大圆按钮（长按停止）+ 爬升
-            val paused = recordingState == RecordingState.MANUAL_PAUSE
-            val circleColor = if (paused) Color(0xFFFF9800) else accent
+            // 中间：热量 + 显示总里程的大圆按钮（长按 3 秒停止）+ 爬升
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -220,12 +221,39 @@ fun RecordingActiveBottomSheet(
                     modifier = Modifier.weight(1f),
                 )
                 HoldActionCircle(
-                    mainText = String.format(Locale.US, "%.2f", values.distance / 1000.0),
-                    subText = stringResource(R.string.recording_km_and_hold_stop),
-                    color = circleColor,
+                    color = RecordingGreen,
                     shortPressMessage = stringResource(R.string.recording_please_hold_to_stop),
                     onHold = onStop,
-                )
+                    diameter = 152.dp,
+                    holdMillis = 3000L,
+                ) {
+                    Text(
+                        text = stringResource(R.string.recording_total_distance_label),
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Spacer(modifier = Modifier.height(1.dp))
+                    Text(
+                        text = String.format(Locale.US, "%.2f", values.distance / 1000.0),
+                        color = Color.White,
+                        fontSize = 34.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 36.sp,
+                    )
+                    Text(
+                        text = "KM",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.recording_hold_to_stop_3s),
+                        color = Color.White.copy(alpha = 0.86f),
+                        fontSize = 9.sp,
+                    )
+                }
                 ActiveSideStat(
                     iconRes = R.drawable.ic_timer,
                     label = stringResource(R.string.recording_ascent_label),
@@ -235,42 +263,23 @@ fun RecordingActiveBottomSheet(
                 )
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // 底部：暂停/继续按钮（保留原功能）+ 时间 + 时钟图标
+            // 底部只保留时间和时钟图标（已去掉暂停/继续按钮）
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = navBottomPadding + 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
             ) {
-                IconButton(
-                    onClick = onPauseResume,
-                    modifier = Modifier.size(44.dp),
-                ) {
-                    Icon(
-                        painter = if (paused) {
-                            painterResource(R.drawable.ic_resume)
-                        } else {
-                            painterResource(R.drawable.ic_pause)
-                        },
-                        contentDescription = if (paused) {
-                            stringResource(R.string.recording_resume)
-                        } else {
-                            stringResource(R.string.recording_pause)
-                        },
-                        tint = accent,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
                 Text(
                     text = distanceUnitUtils.getHourMinuteSecondTime(activeDuration),
                     fontSize = 30.sp,
                     fontWeight = FontWeight.Normal,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
                 )
+                Spacer(modifier = Modifier.size(14.dp))
                 Surface(
                     shape = CircleShape,
                     color = accent,
@@ -285,7 +294,6 @@ fun RecordingActiveBottomSheet(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -317,10 +325,11 @@ private fun ActiveSideStat(
         )
         Text(
             text = value,
-            fontSize = 18.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.Normal,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

@@ -682,8 +682,16 @@
     <string name="recording_average_speed_label">均速</string>
     <string name="recording_calories_label">热量</string>
     <string name="recording_ascent_label">爬升</string>
-    <string name="recording_hold_to_start">长按开始</string>
-    <string name="recording_please_hold_to_start">请长按开始</string>
-    <string name="recording_please_hold_to_stop">请长按停止</string>
+    <string name="recording_hold_to_start">长按 1.5 秒开始</string>
+    <string name="recording_please_hold_to_start">请长按 1.5 秒开始</string>
+    <string name="recording_please_hold_to_stop">请长按 3 秒停止</string>
     <string name="recording_km_and_hold_stop">公里 · 长按停止</string>
+
+    <string name="settingsGroupInterfaceSummary">用户界面、语言、单位、地图与播报</string>
+    <string name="settingsGroupWorkoutsSummary">记录、计步、自定义锻炼类型</string>
+    <string name="settingsGroupDataSummary">数据库备份与恢复</string>
+    <string name="settingsGroupOtherSummary">关于与调试</string>
+
+    <string name="recording_total_distance_label">总里程</string>
+    <string name="recording_hold_to_stop_3s">长按 3 秒停止</string>
 </resources>

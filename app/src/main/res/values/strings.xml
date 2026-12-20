@@ -713,8 +713,16 @@
     <string name="recording_average_speed_label">Avg speed</string>
     <string name="recording_calories_label">Energy</string>
     <string name="recording_ascent_label">Ascent</string>
-    <string name="recording_hold_to_start">Hold to start</string>
-    <string name="recording_please_hold_to_start">Press and hold to start</string>
-    <string name="recording_please_hold_to_stop">Press and hold to stop</string>
+    <string name="recording_hold_to_start">Hold 1.5 s to start</string>
+    <string name="recording_please_hold_to_start">Press and hold for 1.5 s to start</string>
+    <string name="recording_please_hold_to_stop">Press and hold for 3 s to stop</string>
     <string name="recording_km_and_hold_stop">km · Hold to stop</string>
+
+    <string name="settingsGroupInterfaceSummary">User interface, language, units, maps &amp; announcements</string>
+    <string name="settingsGroupWorkoutsSummary">Recording, step counting, custom workout types</string>
+    <string name="settingsGroupDataSummary">Backup and restore workout data</string>
+    <string name="settingsGroupOtherSummary">About and debug</string>
+
+    <string name="recording_total_distance_label">Total distance</string>
+    <string name="recording_hold_to_stop_3s">Hold 3 s to stop</string>
 </resources>

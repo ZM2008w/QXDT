@@ -28,6 +28,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -50,6 +51,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,7 +63,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -86,6 +87,8 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
 
+val RecordingGreen = Color(0xFF12A67C)
+
 @Composable
 fun PreStartBottomSheet(
     workoutType: WorkoutType,
@@ -104,15 +107,15 @@ fun PreStartBottomSheet(
     onSettings: () -> Unit,
 ) {
     val navBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val accent = MaterialTheme.colorScheme.primary
-    val onAccent = MaterialTheme.colorScheme.onPrimary
+    val accent = RecordingGreen
+    val onAccent = Color.White
     val speedUnit = distanceUnitUtils.speedUnit
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .padding(top = 8.dp, bottom = navBottomPadding + 10.dp),
+            .padding(top = 10.dp, bottom = navBottomPadding + 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
@@ -123,7 +126,7 @@ fun PreStartBottomSheet(
                     RoundedCornerShape(2.dp),
                 ),
         )
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         // 顶部小工具按钮：保留蓝牙、间歇、自动开始、设置功能
         Row(
@@ -206,9 +209,12 @@ fun PreStartBottomSheet(
             }
         }
 
-        // 第一排：骑行时间、休息时间、当前速度、平均速度
+        // 第一排四项：骑行时间、休息时间、速度、均速
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.Top,
         ) {
             SmallStatCell(
@@ -243,7 +249,7 @@ fun PreStartBottomSheet(
             )
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         // 中间：热量 + 长按开始大圆按钮 + 爬升
         Row(
@@ -258,12 +264,29 @@ fun PreStartBottomSheet(
                 modifier = Modifier.weight(1f),
             )
             HoldActionCircle(
-                mainText = stringResource(R.string.startWorkoutAction, workoutType.title),
-                subText = stringResource(R.string.recording_hold_to_start),
-                color = Color(workoutType.color),
+                color = RecordingGreen,
                 shortPressMessage = stringResource(R.string.recording_please_hold_to_start),
                 onHold = onStart,
-            )
+                diameter = 152.dp,
+                holdMillis = 1500L,
+            ) {
+                Text(
+                    text = stringResource(R.string.startWorkoutAction, workoutType.title),
+                    color = Color.White,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 26.sp,
+                    maxLines = 2,
+                )
+                Spacer(modifier = Modifier.height(5.dp))
+                Text(
+                    text = stringResource(R.string.recording_hold_to_start),
+                    color = Color.White.copy(alpha = 0.9f),
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
             SideStatCell(
                 iconRes = R.drawable.ic_timer,
                 label = stringResource(R.string.recording_ascent_label),
@@ -273,7 +296,7 @@ fun PreStartBottomSheet(
             )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         // 底部时间行
         Row(
@@ -287,7 +310,7 @@ fun PreStartBottomSheet(
                 fontWeight = FontWeight.Normal,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.size(14.dp))
             Surface(
                 shape = CircleShape,
                 color = accent,
@@ -302,12 +325,6 @@ fun PreStartBottomSheet(
                     )
                 }
             }
-            Spacer(modifier = Modifier.size(18.dp))
-            Text(
-                text = if (useAutoPause) stringResource(R.string.recording_rest_label) + " · 自动暂停" else "",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
@@ -330,20 +347,20 @@ private fun SmallStatCell(
                 painter = painterResource(iconRes),
                 contentDescription = null,
                 tint = tint,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(23.dp),
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
         )
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = value,
-                fontSize = 20.sp,
+                fontSize = 19.sp,
                 fontWeight = FontWeight.Normal,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -351,8 +368,9 @@ private fun SmallStatCell(
             if (unit.isNotBlank()) {
                 Text(
                     text = " $unit",
-                    fontSize = 10.sp,
+                    fontSize = 9.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
                 )
             }
         }
@@ -385,7 +403,7 @@ private fun SideStatCell(
         )
         Text(
             text = value,
-            fontSize = 18.sp,
+            fontSize = 17.sp,
             fontWeight = FontWeight.Normal,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -394,18 +412,18 @@ private fun SideStatCell(
 }
 
 /**
- * 大圆形按钮：必须长按才会触发；短按只弹提示，不执行任何动作。
+ * 大圆形按钮：按住时画进度圈并持续震动；圈画满才触发；短按或提前松手会取消并退回。
  */
 @Composable
 fun HoldActionCircle(
-    mainText: String,
-    subText: String,
     color: Color,
     shortPressMessage: String,
     onHold: () -> Unit,
     modifier: Modifier = Modifier,
-    diameter: Dp = 148.dp,
+    diameter: Dp = 152.dp,
     holdMillis: Long = 1500L,
+    ringColor: Color = Color.White,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val progress = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -413,10 +431,16 @@ fun HoldActionCircle(
     val context = LocalContext.current
     val currentOnHold by rememberUpdatedState(onHold)
     val currentMessage by rememberUpdatedState(shortPressMessage)
-    val onCircle = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
-        MaterialTheme.colorScheme.background
-    } else {
-        Color.White
+    var pressing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(pressing) {
+        if (pressing) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            while (pressing) {
+                haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                delay(90L)
+            }
+        }
     }
 
     Box(
@@ -426,36 +450,28 @@ fun HoldActionCircle(
         Surface(
             shape = CircleShape,
             color = color,
+            shadowElevation = 4.dp,
             modifier = Modifier.size(diameter),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = mainText,
-                        color = Color.White,
-                        fontSize = 23.sp,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center,
-                        lineHeight = 27.sp,
-                    )
-                    Spacer(modifier = Modifier.height(5.dp))
-                    Text(
-                        text = subText,
-                        color = Color.White.copy(alpha = 0.9f),
-                        fontSize = 11.sp,
-                        textAlign = TextAlign.Center,
-                        lineHeight = 14.sp,
-                    )
-                }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    content = content,
+                )
             }
         }
 
         Canvas(modifier = Modifier.fillMaxSize()) {
+            val stroke = 5.dp.toPx()
+            drawCircle(
+                color = ringColor.copy(alpha = 0.28f),
+                radius = (size.minDimension - stroke) / 2f,
+                style = Stroke(width = stroke),
+            )
             val p = progress.value
             if (p > 0f) {
-                val stroke = 5.dp.toPx()
                 drawArc(
-                    color = onCircle,
+                    color = ringColor,
                     startAngle = -90f,
                     sweepAngle = 360f * p,
                     useCenter = false,
@@ -472,23 +488,28 @@ fun HoldActionCircle(
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onPress = {
+                            pressing = true
                             val job = scope.launch {
                                 progress.animateTo(
                                     1f,
                                     animationSpec = tween(holdMillis.toInt(), easing = LinearEasing),
                                 )
+                                pressing = false
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 currentOnHold()
                             }
                             tryAwaitRelease()
                             if (job.isActive) {
                                 job.cancel()
+                                pressing = false
                                 if (progress.value < 0.35f) {
                                     Toast.makeText(context, currentMessage, Toast.LENGTH_SHORT).show()
                                 }
                                 scope.launch {
-                                    progress.animateTo(0f, animationSpec = tween(180))
+                                    progress.animateTo(0f, animationSpec = tween(200))
                                 }
+                            } else {
+                                pressing = false
                             }
                         }
                     )

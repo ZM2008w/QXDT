@@ -47,7 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import de.tadris.fitness.Instance
@@ -158,10 +158,10 @@ fun RecordingScaffold(
         }
 
         Surface(
-            shape = RectangleShape,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 3.dp,
-            shadowElevation = 8.dp,
+            tonalElevation = 2.dp,
+            shadowElevation = 10.dp,
         ) {
             AnimatedContent(
                 targetState = recordingState == RecordingState.IDLE,
@@ -196,13 +196,11 @@ fun RecordingScaffold(
                         activeDuration = values.activeDuration,
                         values = values,
                         infoSlots = infoSlots,
-                        recordingState = recordingState,
                         distanceUnitUtils = instance.distanceUnitUtils,
                         energyUnitUtils = instance.energyUnitUtils,
                         currentSpeedText = instance.distanceUnitUtils.getSpeed(values.currentSpeed),
                         collapsed = statsCollapsed,
                         onCollapsedChange = { statsCollapsed = it },
-                        onPauseResume = { vm.toggleManualPause() },
                         onStop = { vm.stop(StopReason.STOP_BUTTON_PRESSED) },
                         onSlotClick = { slot, isLongClick ->
                             if (isLongClick) vm.requestSelectInfoDialog(slot)

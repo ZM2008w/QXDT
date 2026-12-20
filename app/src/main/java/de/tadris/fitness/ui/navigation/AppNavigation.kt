@@ -169,7 +169,7 @@ fun AppNavigation(
                         Route.Recording(
                             workoutTypeId = "cycling",
                             isLaunchAction = true,
-                            autoStart = true,
+                            autoStart = false,
                         )
                     )
                 },
