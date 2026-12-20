@@ -56,6 +56,11 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
+            // 调试包也开启代码压缩和资源裁剪：自动删掉没有用到的类、方法和资源，
+            // 不手动删业务代码，避免破坏功能。关闭混淆（proguard-rules.pro 里 -dontobfuscate）方便看日志。
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
     buildFeatures {
@@ -120,8 +125,6 @@ dependencies {
     implementation 'androidx.activity:activity-compose:1.13.0'
     implementation 'androidx.navigation:navigation-compose:2.9.8'
     implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0'
-    debugImplementation 'androidx.compose.ui:ui-tooling'
-    debugImplementation 'androidx.compose.ui:ui-test-manifest'
 
     // XML
     implementation 'com.fasterxml.jackson.dataformat:jackson-dataformat-xml:2.21.4'
