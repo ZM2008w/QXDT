@@ -42,7 +42,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -58,7 +57,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -77,11 +75,8 @@ import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
 import de.tadris.fitness.Instance
 import de.tadris.fitness.R
-import de.tadris.fitness.ui.map.AmapMapSupport
 import de.tadris.fitness.ui.map.GradientColoringStrategy
 import de.tadris.fitness.ui.map.TrackStyles
-import com.amap.api.maps.offlinemap.OfflineMapActivity
-import com.amap.api.maps.offlinemap.OfflineMapManager
 import androidx.core.graphics.createBitmap
 import java.io.File
 import java.io.IOException
@@ -128,20 +123,6 @@ fun InterfaceSettingsScreen(
     var mapTextScale by remember { mutableFloatStateOf(prefs.mapTextScale.coerceIn(0.8f, 2.5f)) }
     var showAmapKeyDialog by remember { mutableStateOf(false) }
     var amapKeyInput by remember { mutableStateOf(amapKey) }
-    var amapSdkKey by remember { mutableStateOf(prefs.amapSdkKey) }
-    var showAmapSdkKeyDialog by remember { mutableStateOf(false) }
-    var amapSdkKeyInput by remember { mutableStateOf(amapSdkKey) }
-    var showAmapDiagDialog by remember { mutableStateOf(false) }
-    var amapDiagText by remember { mutableStateOf("") }
-    var showAmapTestDialog by remember { mutableStateOf(false) }
-    var amapTestLog by remember { mutableStateOf("") }
-    var amapTestManager by remember { mutableStateOf<OfflineMapManager?>(null) }
-    DisposableEffect(Unit) {
-        onDispose {
-            try { amapTestManager?.destroy() } catch (_: Throwable) {}
-            amapTestManager = null
-        }
-    }
 
     // --- Appearance ---
     var themeSetting by remember { mutableStateOf(prefs.themeSetting) }
@@ -264,97 +245,6 @@ fun InterfaceSettingsScreen(
                 dismissButton = {
                     TextButton(onClick = { showAmapKeyDialog = false }) {
                         Text(stringResource(R.string.cancel))
-                    }
-                },
-            )
-        }
-
-        if (showAmapSdkKeyDialog) {
-            AlertDialog(
-                onDismissRequest = { showAmapSdkKeyDialog = false },
-                title = { Text(stringResource(R.string.amapSdkKeyTitle)) },
-                text = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.amapSdkKeyDialogHelp),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        OutlinedTextField(
-                            value = amapSdkKeyInput,
-                            onValueChange = { amapSdkKeyInput = it },
-                            label = { Text(stringResource(R.string.amapSdkKeyDialogHint)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        val value = amapSdkKeyInput.trim()
-                        prefs.amapSdkKey = value
-                        amapSdkKey = value
-                        showAmapSdkKeyDialog = false
-                        Toast.makeText(context, R.string.amapSdkKeySaved, Toast.LENGTH_SHORT).show()
-                    }) {
-                        Text(stringResource(R.string.save))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showAmapSdkKeyDialog = false }) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                },
-            )
-        }
-
-        if (showAmapTestDialog) {
-            AlertDialog(
-                onDismissRequest = {
-                    try { amapTestManager?.destroy() } catch (_: Throwable) {}
-                    amapTestManager = null
-                    showAmapTestDialog = false
-                },
-                title = { Text(stringResource(R.string.amapTestTitle)) },
-                text = {
-                    SelectionContainer {
-                        Text(text = amapTestLog, style = MaterialTheme.typography.bodyMedium)
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        try { amapTestManager?.destroy() } catch (_: Throwable) {}
-                        amapTestManager = null
-                        showAmapTestDialog = false
-                    }) {
-                        Text(stringResource(R.string.amapDiagClose))
-                    }
-                },
-            )
-        }
-
-        if (showAmapDiagDialog) {
-            AlertDialog(
-                onDismissRequest = { showAmapDiagDialog = false },
-                title = { Text(stringResource(R.string.amapDiagTitle)) },
-                text = {
-                    Column {
-                        SelectionContainer {
-                            Text(
-                                text = amapDiagText,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = stringResource(R.string.amapDiagHelp),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { showAmapDiagDialog = false }) {
-                        Text(stringResource(R.string.amapDiagClose))
                     }
                 },
             )
@@ -569,102 +459,6 @@ fun InterfaceSettingsScreen(
                             onClick = {
                                 amapKeyInput = amapKey
                                 showAmapKeyDialog = true
-                            },
-                        )
-
-                        SettingsDivider()
-                        ClickableSettingsItem(
-                            title = stringResource(R.string.amapSdkKeyTitle),
-                            supporting = if (amapSdkKey.isBlank()) {
-                                stringResource(R.string.amapSdkKeySummaryNotSet)
-                            } else {
-                                stringResource(R.string.amapSdkKeySummarySet, maskAmapKey(amapSdkKey))
-                            },
-                            icon = { SettingsIcon(painterResource(R.drawable.ic_map_zoomout), SettingsGreen) },
-                            onClick = {
-                                amapSdkKeyInput = amapSdkKey
-                                showAmapSdkKeyDialog = true
-                            },
-                        )
-
-                        SettingsDivider()
-                        ClickableSettingsItem(
-                            title = stringResource(R.string.amapDiagTitle),
-                            supporting = stringResource(R.string.amapDiagSummary),
-                            icon = { SettingsIcon(painterResource(R.drawable.ic_map_zoomout), SettingsGreen) },
-                            onClick = {
-                                amapDiagText = AmapMapSupport.buildDiagnostic(context, amapSdkKey)
-                                showAmapDiagDialog = true
-                            },
-                        )
-
-                        SettingsDivider()
-                        ClickableSettingsItem(
-                            title = stringResource(R.string.amapSdkOfflineManagerTitle),
-                            supporting = if (amapSdkKey.isBlank()) {
-                                stringResource(R.string.amapSdkOfflineManagerNeedKey)
-                            } else {
-                                stringResource(R.string.amapSdkOfflineManagerSummary)
-                            },
-                            icon = { SettingsIcon(painterResource(R.drawable.ic_map_zoomout), SettingsBlue) },
-                            enabled = amapSdkKey.isNotBlank(),
-                            onClick = {
-                                if (AmapMapSupport.ensureInitialized(context, amapSdkKey)) {
-                                    try {
-                                        context.startActivity(Intent(context, OfflineMapActivity::class.java))
-                                    } catch (e: Exception) {
-                                        Toast.makeText(
-                                            context,
-                                            context.getString(
-                                                R.string.amapSdkOfflineManagerFailed,
-                                                e.message ?: e.javaClass.simpleName
-                                            ),
-                                            Toast.LENGTH_LONG
-                                        ).show()
-                                    }
-                                } else {
-                                    Toast.makeText(context, R.string.amapSdkInitFailed, Toast.LENGTH_LONG).show()
-                                }
-                            },
-                        )
-
-                        SettingsDivider()
-                        ClickableSettingsItem(
-                            title = stringResource(R.string.amapTestTitle),
-                            supporting = stringResource(R.string.amapTestSummary),
-                            icon = { SettingsIcon(painterResource(R.drawable.ic_map_zoomout), SettingsBlue) },
-                            enabled = amapSdkKey.isNotBlank(),
-                            onClick = {
-                                if (AmapMapSupport.ensureInitialized(context, amapSdkKey)) {
-                                    try {
-                                        amapTestManager?.destroy()
-                                        amapTestLog = "正在测试下载安康市离线包…"
-                                        showAmapTestDialog = true
-                                        val manager = OfflineMapManager(context, object : OfflineMapManager.OfflineMapDownloadListener {
-                                            override fun onDownload(state: Int, progress: Int, city: String) {
-                                                val stateName = when (state) {
-                                                    0 -> "下载中"; 1 -> "解压中"; 2 -> "等待"; 3 -> "暂停"
-                                                    4 -> "成功"; 5 -> "停止"; 6 -> "检查更新"; 7 -> "有新版本"
-                                                    -1 -> "错误"; 101 -> "网络异常"; 102 -> "高德鉴权异常"
-                                                    103 -> "存储/文件异常"; 1002 -> "启动下载失败"
-                                                    else -> "未知状态"
-                                                }
-                                                amapTestLog = "城市：$city\n状态码：$state（$stateName）\n进度：$progress%"
-                                                if (state == 101 || state == 102 || state == 103 || state == -1) {
-                                                    amapTestLog += "\n高德鉴权信息：" + AmapMapSupport.lastAuthDiagnostic()
-                                                }
-                                            }
-                                            override fun onCheckUpdate(containsNewVersion: Boolean, city: String) {}
-                                            override fun onRemove(success: Boolean, city: String, msg: String) {}
-                                        })
-                                        amapTestManager = manager
-                                        manager.downloadByCityName("安康市")
-                                    } catch (e: Exception) {
-                                        amapTestLog = "启动下载诊断失败：${e.message ?: e.javaClass.simpleName}"
-                                    }
-                                } else {
-                                    Toast.makeText(context, R.string.amapSdkInitFailed, Toast.LENGTH_LONG).show()
-                                }
                             },
                         )
 

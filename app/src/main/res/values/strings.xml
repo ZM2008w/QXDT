@@ -693,22 +693,6 @@
     <string name="mapTextScaleTitle">Map text size</string>
     <string name="mapTextScaleSummary">Adjust the size of road labels on offline maps (0.8×–2.5×, default 1.5×). Takes effect after returning to the home screen.</string>
 
-    <string name="amapSdkKeyTitle">AMap Key (Android platform)</string>
-    <string name="amapSdkKeySummaryNotSet">Not set (tap to enter your AMap Android SDK key)</string>
-    <string name="amapSdkKeySummarySet">Set: %1$s</string>
-    <string name="amapSdkKeyDialogHelp">Enter the “Android platform SDK” key created in the AMap console. The package name and certificate SHA1 must match the current APK. This key is only for AMap map display, not road-name lookup.</string>
-    <string name="amapSdkKeyDialogHint">AMap Android SDK Key</string>
-    <string name="amapSdkKeySaved">Saved. AMap key updated.</string>
-    <string name="amapSdkOfflineManagerTitle">AMap offline map download</string>
-    <string name="amapSdkOfflineManagerSummary">Open AMap offline map manager to download, update or delete maps by city</string>
-    <string name="amapSdkOfflineManagerNeedKey">Enter the AMap Android SDK key first</string>
-    <string name="amapSdkOfflineManagerFailed">Failed to open AMap offline map manager: %1$s</string>
-    <string name="amapSdkInitFailed">AMap initialization failed. Check the key.</string>
-    <string name="amapMapNoKeyHint">Enter the AMap Android SDK key in Settings → Interface &amp; display first.</string>
-    <string name="amapMapInitFailedHint">AMap initialization failed. Check the key and signature configuration.</string>
-    <string name="amapMapSwitchToAmap">Switch to AMap</string>
-    <string name="amapMapSwitchToOffline">Switch to offline map</string>
-
     <string name="detailedOfflineMapTitle">Detailed offline map</string>
     <string name="detailedOfflineMapSummary">On: use a more detailed map style with parks, green areas, sights and more road names. Off: use the original default map style.</string>
     <string name="detailedOfflineMapHint">Saved. Takes effect after returning to the home screen.</string>
@@ -762,10 +746,4 @@
     <string name="shortTitleBurnedEnergy">Kcal</string>
     <string name="circleStartLabel">Start</string>
     <string name="circlePauseLabel">Stop</string>
-    <string name="amapDiagTitle">AMap signature and auth info</string>
-    <string name="amapDiagSummary">Show current package name, signing SHA1 and auth result</string>
-    <string name="amapDiagHelp">The package name and signing SHA1 in the AMap console must match this dialog exactly (SHA1 is 40 hex digits). If auth failed, check the key, package name and that the SHA1 belongs to the certificate used to re-sign the APK.</string>
-    <string name="amapDiagClose">Close</string>
-    <string name="amapTestTitle">AMap offline download diagnostics</string>
-    <string name="amapTestSummary">Test downloading Ankang offline data and show the exact status code</string>
 </resources>

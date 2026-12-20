@@ -35,8 +35,7 @@ allprojects {
 android {
     namespace 'de.tadris.fitness'
     defaultConfig {
-        // 完整包名：调试包 = now.de.tadris.fitness.debuD（高德后台填的包名，区分大小写）
-        applicationId "now.de.tadris.fitness"
+        applicationId "de.tadris.fitness"
         minSdkVersion 26
         compileSdk 37
         targetSdkVersion 37
@@ -56,8 +55,7 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
-            // 与高德控制台提交的包名保持完全一致（末尾大写 D，Android 包名区分大小写）
-            applicationIdSuffix = ".debuD"
+            applicationIdSuffix = ".debug"
             // 调试包也开启代码压缩和资源裁剪：自动删掉没有用到的类、方法和资源，
             // 不手动删业务代码，避免破坏功能。关闭混淆（proguard-rules.pro 里 -dontobfuscate）方便看日志。
             minifyEnabled true
@@ -107,8 +105,6 @@ dependencies {
     implementation "com.github.mapsforge.mapsforge:mapsforge-map-android:$mapsforge_version"
     implementation 'com.caverock:androidsvg:1.4'
 
-    // 高德 3D 地图 SDK（11.3.100，高于 11.0 的版本，试验离线地图）
-    implementation 'com.amap.api:3dmap-location-search:11.3.100_loc11.3.101_sea9.8.1'
 
     // UI
     implementation 'com.github.PhilJay:MPAndroidChart:v3.1.0'
