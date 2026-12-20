@@ -675,4 +675,15 @@
     <string name="settingsGroupOther">其他</string>
     <string name="settingsGroupGeneral">个人与通用</string>
     <string name="settingsGroupMapAnnouncement">地图与播报</string>
+
+    <string name="startWorkoutAction">开始%1$s</string>
+    <string name="recording_rest_label">休息</string>
+    <string name="recording_current_speed_label">速度</string>
+    <string name="recording_average_speed_label">均速</string>
+    <string name="recording_calories_label">热量</string>
+    <string name="recording_ascent_label">爬升</string>
+    <string name="recording_hold_to_start">长按开始</string>
+    <string name="recording_please_hold_to_start">请长按开始</string>
+    <string name="recording_please_hold_to_stop">请长按停止</string>
+    <string name="recording_km_and_hold_stop">公里 · 长按停止</string>
 </resources>

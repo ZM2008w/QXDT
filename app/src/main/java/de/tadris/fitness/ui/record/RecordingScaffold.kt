@@ -179,6 +179,9 @@ fun RecordingScaffold(
                             canStart = canStart,
                             voiceFeedbackAvailable = voiceFeedbackAvailable,
                             useAutoPause = instance.userPreferences.useAutoPause,
+                            values = values,
+                            distanceUnitUtils = instance.distanceUnitUtils,
+                            energyUnitUtils = instance.energyUnitUtils,
                             onStart = { vm.start(StartReason.START_BUTTON) },
                             onAutoStartCustomDelay = onAutoStartCustomDelay,
                             onAutoStartWaitForGps = onAutoStartWaitForGps,
@@ -191,9 +194,11 @@ fun RecordingScaffold(
                 } else {
                     RecordingActiveBottomSheet(
                         activeDuration = values.activeDuration,
+                        values = values,
                         infoSlots = infoSlots,
                         recordingState = recordingState,
                         distanceUnitUtils = instance.distanceUnitUtils,
+                        energyUnitUtils = instance.energyUnitUtils,
                         currentSpeedText = instance.distanceUnitUtils.getSpeed(values.currentSpeed),
                         collapsed = statsCollapsed,
                         onCollapsedChange = { statsCollapsed = it },

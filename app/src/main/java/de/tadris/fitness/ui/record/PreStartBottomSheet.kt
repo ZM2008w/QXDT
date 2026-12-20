@@ -8,7 +8,7 @@
  *     the Free Software Foundation, either version 3 of the License, or
  *     (at your option) any later version.
  *
- *     FitoTrack is distributed in the hope that it will be useful,
+ * FitoTrack is distributed in the hope that it will be useful,
  *     but WITHOUT ANY WARRANTY; without even the implied warranty of
  *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  *     GNU General Public License for more details.
@@ -18,7 +18,13 @@
  */
 package de.tadris.fitness.ui.record
 
-import androidx.compose.animation.core.animateFloatAsState
+import android.widget.Toast
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,22 +32,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,20 +53,38 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import de.tadris.fitness.R
 import de.tadris.fitness.data.WorkoutType
+import de.tadris.fitness.recording.event.AggregatedRecordingValuesEvent
 import de.tadris.fitness.util.Icon
+import de.tadris.fitness.util.unit.DistanceUnitUtils
+import de.tadris.fitness.util.unit.EnergyUnitUtils
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun PreStartBottomSheet(
@@ -72,6 +92,9 @@ fun PreStartBottomSheet(
     canStart: Boolean,
     voiceFeedbackAvailable: Boolean,
     useAutoPause: Boolean,
+    values: AggregatedRecordingValuesEvent,
+    distanceUnitUtils: DistanceUnitUtils,
+    energyUnitUtils: EnergyUnitUtils,
     onStart: () -> Unit,
     onAutoStartCustomDelay: (() -> Unit)? = null,
     onAutoStartWaitForGps: (() -> Unit)? = null,
@@ -81,139 +104,58 @@ fun PreStartBottomSheet(
     onSettings: () -> Unit,
 ) {
     val navBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val haptic = LocalHapticFeedback.current
+    val accent = MaterialTheme.colorScheme.primary
+    val onAccent = MaterialTheme.colorScheme.onPrimary
+    val speedUnit = distanceUnitUtils.speedUnit
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .padding(bottom = navBottomPadding + 16.dp),
+            .padding(top = 8.dp, bottom = navBottomPadding + 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Header row
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            // Workout type icon box
-            val iconResId = Icon.getIcon(workoutType.icon)
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color(workoutType.color),
-                modifier = Modifier.size(56.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    if (iconResId != 0) {
-                        Icon(
-                            painter = painterResource(iconResId),
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(32.dp),
-                        )
-                    }
-                }
-            }
-
-            // Title and subtitle
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 12.dp),
-            ) {
-                Text(
-                    text = workoutType.title,
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                val subtitle = if (useAutoPause) "Auto-pause on" else "Auto-pause off"
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            IconButton(onClick = onSettings) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = null,
-                )
-            }
-        }
-
-        // Chip row
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(top = 12.dp),
-        ) {
-            AssistChip(
-                onClick = onBluetooth,
-                label = { Text(stringResource(R.string.recording_pair_sensor)) },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_bluetooth),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                },
-            )
-            if (voiceFeedbackAvailable) {
-                AssistChip(
-                    onClick = onIntervalSet,
-                    label = { Text(stringResource(R.string.recording_intervals)) },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_list),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // GPS hint text (shown when GPS is not ready)
-        val gpsHintAlpha by animateFloatAsState(if (canStart) 0f else 1f)
-        Text(
-            text = stringResource(R.string.recording_waiting_gps_start_anyway),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp)
-                .alpha(gpsHintAlpha),
-        )
-
-        // Start button row
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Button(
-                onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onStart() },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(56.dp),
-                shape = RoundedCornerShape(28.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(workoutType.color),
+                .size(width = 40.dp, height = 4.dp)
+                .background(
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                    RoundedCornerShape(2.dp),
                 ),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+
+        // 顶部小工具按钮：保留蓝牙、间歇、自动开始、设置功能
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (!canStart) {
+                Text(
+                    text = stringResource(R.string.recording_waiting_gps_start_anyway),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
+            }
+            IconButton(onClick = onBluetooth, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_bluetooth),
+                    contentDescription = stringResource(R.string.recording_pair_sensor),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            if (voiceFeedbackAvailable) {
+                IconButton(onClick = onIntervalSet, modifier = Modifier.size(40.dp)) {
                     Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        tint = Color.White,
+                        painter = painterResource(R.drawable.ic_list),
+                        contentDescription = stringResource(R.string.recording_intervals),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Start ${workoutType.title}",
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleMedium,
                     )
                 }
             }
@@ -221,13 +163,12 @@ fun PreStartBottomSheet(
             if (showTimerButton) {
                 var menuExpanded by remember { mutableStateOf(false) }
                 Box {
-                    FilledTonalIconButton(
-                        onClick = { menuExpanded = true },
-                        modifier = Modifier.size(56.dp),
-                    ) {
+                    IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(40.dp)) {
                         Icon(
                             painter = painterResource(R.drawable.ic_more_horiz),
                             contentDescription = stringResource(R.string.pref_auto_start_delay_title),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                     DropdownMenu(
@@ -255,6 +196,315 @@ fun PreStartBottomSheet(
                     }
                 }
             }
+            IconButton(onClick = onSettings, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
+
+        // 第一排：骑行时间、休息时间、当前速度、平均速度
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
+        ) {
+            SmallStatCell(
+                iconRes = Icon.getIcon(workoutType.icon),
+                label = workoutType.title,
+                value = formatShortTime(values.activeDuration),
+                tint = accent,
+                modifier = Modifier.weight(1f),
+            )
+            SmallStatCell(
+                iconRes = R.drawable.ic_pause,
+                label = stringResource(R.string.recording_rest_label),
+                value = formatShortTime(values.pauseDuration),
+                tint = accent,
+                modifier = Modifier.weight(1f),
+            )
+            SmallStatCell(
+                iconRes = R.drawable.ic_bar_chart,
+                label = stringResource(R.string.recording_current_speed_label),
+                value = distanceUnitUtils.getSpeedString(values.currentSpeed),
+                unit = speedUnit,
+                tint = accent,
+                modifier = Modifier.weight(1f),
+            )
+            SmallStatCell(
+                iconRes = R.drawable.ic_timer,
+                label = stringResource(R.string.recording_average_speed_label),
+                value = distanceUnitUtils.getSpeedString(values.averageSpeedMotion),
+                unit = speedUnit,
+                tint = accent,
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // 中间：热量 + 长按开始大圆按钮 + 爬升
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SideStatCell(
+                iconRes = R.drawable.ic_distance,
+                label = stringResource(R.string.recording_calories_label),
+                value = energyUnitUtils.getEnergy(values.energy),
+                tint = accent,
+                modifier = Modifier.weight(1f),
+            )
+            HoldActionCircle(
+                mainText = stringResource(R.string.startWorkoutAction, workoutType.title),
+                subText = stringResource(R.string.recording_hold_to_start),
+                color = Color(workoutType.color),
+                shortPressMessage = stringResource(R.string.recording_please_hold_to_start),
+                onHold = onStart,
+            )
+            SideStatCell(
+                iconRes = R.drawable.ic_timer,
+                label = stringResource(R.string.recording_ascent_label),
+                value = distanceUnitUtils.getDistance(values.ascent.roundToInt()),
+                tint = accent,
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        // 底部时间行
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = distanceUnitUtils.getHourMinuteSecondTime(values.activeDuration),
+                fontSize = 30.sp,
+                fontWeight = FontWeight.Normal,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(modifier = Modifier.size(18.dp))
+            Surface(
+                shape = CircleShape,
+                color = accent,
+                modifier = Modifier.size(28.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_clock),
+                        contentDescription = null,
+                        tint = onAccent,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.size(18.dp))
+            Text(
+                text = if (useAutoPause) stringResource(R.string.recording_rest_label) + " · 自动暂停" else "",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SmallStatCell(
+    iconRes: Int,
+    label: String,
+    value: String,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    unit: String = "",
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (iconRes != 0) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = value,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Normal,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            if (unit.isNotBlank()) {
+                Text(
+                    text = " $unit",
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SideStatCell(
+    iconRes: Int,
+    label: String,
+    value: String,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(24.dp),
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = value,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Normal,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+    }
+}
+
+/**
+ * 大圆形按钮：必须长按才会触发；短按只弹提示，不执行任何动作。
+ */
+@Composable
+fun HoldActionCircle(
+    mainText: String,
+    subText: String,
+    color: Color,
+    shortPressMessage: String,
+    onHold: () -> Unit,
+    modifier: Modifier = Modifier,
+    diameter: Dp = 148.dp,
+    holdMillis: Long = 1500L,
+) {
+    val progress = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val currentOnHold by rememberUpdatedState(onHold)
+    val currentMessage by rememberUpdatedState(shortPressMessage)
+    val onCircle = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+        MaterialTheme.colorScheme.background
+    } else {
+        Color.White
+    }
+
+    Box(
+        modifier = modifier.size(diameter),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = color,
+            modifier = Modifier.size(diameter),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = mainText,
+                        color = Color.White,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 27.sp,
+                    )
+                    Spacer(modifier = Modifier.height(5.dp))
+                    Text(
+                        text = subText,
+                        color = Color.White.copy(alpha = 0.9f),
+                        fontSize = 11.sp,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 14.sp,
+                    )
+                }
+            }
+        }
+
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val p = progress.value
+            if (p > 0f) {
+                val stroke = 5.dp.toPx()
+                drawArc(
+                    color = onCircle,
+                    startAngle = -90f,
+                    sweepAngle = 360f * p,
+                    useCenter = false,
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
+                    topLeft = Offset(stroke / 2, stroke / 2),
+                    size = Size(size.width - stroke, size.height - stroke),
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onPress = {
+                            val job = scope.launch {
+                                progress.animateTo(
+                                    1f,
+                                    animationSpec = tween(holdMillis.toInt(), easing = LinearEasing),
+                                )
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                currentOnHold()
+                            }
+                            tryAwaitRelease()
+                            if (job.isActive) {
+                                job.cancel()
+                                if (progress.value < 0.35f) {
+                                    Toast.makeText(context, currentMessage, Toast.LENGTH_SHORT).show()
+                                }
+                                scope.launch {
+                                    progress.animateTo(0f, animationSpec = tween(180))
+                                }
+                            }
+                        }
+                    )
+                },
+        )
+    }
+}
+
+private fun formatShortTime(timeMs: Long): String {
+    val total = timeMs / 1000
+    val hours = total / 3600
+    val minutes = (total % 3600) / 60
+    val seconds = total % 60
+    return if (hours > 0) {
+        String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
+    } else {
+        String.format(Locale.US, "%02d'%02d\"", minutes, seconds)
     }
 }

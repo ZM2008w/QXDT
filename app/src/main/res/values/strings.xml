@@ -706,4 +706,15 @@
     <string name="settingsGroupOther">Other</string>
     <string name="settingsGroupGeneral">Profile &amp; general</string>
     <string name="settingsGroupMapAnnouncement">Map &amp; announcements</string>
+
+    <string name="startWorkoutAction">Start %1$s</string>
+    <string name="recording_rest_label">Rest</string>
+    <string name="recording_current_speed_label">Speed</string>
+    <string name="recording_average_speed_label">Avg speed</string>
+    <string name="recording_calories_label">Energy</string>
+    <string name="recording_ascent_label">Ascent</string>
+    <string name="recording_hold_to_start">Hold to start</string>
+    <string name="recording_please_hold_to_start">Press and hold to start</string>
+    <string name="recording_please_hold_to_stop">Press and hold to stop</string>
+    <string name="recording_km_and_hold_stop">km · Hold to stop</string>
 </resources>
