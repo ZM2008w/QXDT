@@ -71,6 +71,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import de.tadris.fitness.Instance
 import de.tadris.fitness.R
 import de.tadris.fitness.data.WorkoutType
+import de.tadris.fitness.data.WorkoutTypeManager
 import de.tadris.fitness.ui.record.RecordingMapView
 import de.tadris.fitness.util.Icon
 import org.mapsforge.core.model.LatLong
@@ -84,7 +85,6 @@ private val RideScreenGreen = Color(0xFF12A67C)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RideHomeScreen(
-    onStartCycling: () -> Unit,
     onRecord: () -> Unit,
     onRecordLast: (WorkoutType) -> Unit,
     onEnterWorkout: () -> Unit,
@@ -123,6 +123,12 @@ fun RideHomeScreen(
     val workouts by dashboardVm.workouts.collectAsStateWithLifecycle()
     val lastWorkoutType = remember(workouts) {
         workouts.firstOrNull()?.getWorkoutType(context)
+    }
+    val defaultWorkoutType = remember(context) {
+        WorkoutTypeManager.getInstance().getWorkoutTypeById(
+            context,
+            WorkoutTypeManager.WORKOUT_TYPE_ID_CYCLING,
+        )
     }
 
     var fabExpanded by rememberSaveable { mutableStateOf(false) }
@@ -206,18 +212,8 @@ fun RideHomeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (lastWorkoutType != null) {
-                        RideMenuAction(
-                            label = lastWorkoutType.title,
-                            iconRes = Icon.getIcon(lastWorkoutType.icon),
-                            onClick = {
-                                fabExpanded = false
-                                onRecordLast(lastWorkoutType)
-                            },
-                        )
-                    }
                     RideMenuAction(
-                        label = stringResource(R.string.recordWorkout),
+                        label = stringResource(R.string.rideMenuWorkoutType),
                         iconRes = R.drawable.ic_record_24dp,
                         onClick = {
                             fabExpanded = false
@@ -225,7 +221,7 @@ fun RideHomeScreen(
                         },
                     )
                     RideMenuAction(
-                        label = stringResource(R.string.enterWorkout),
+                        label = stringResource(R.string.rideMenuWorkoutGoal),
                         iconRes = R.drawable.ic_edit,
                         onClick = {
                             fabExpanded = false
@@ -233,7 +229,7 @@ fun RideHomeScreen(
                         },
                     )
                     RideMenuAction(
-                        label = stringResource(R.string.importWorkout),
+                        label = stringResource(R.string.rideMenuImport),
                         iconRes = R.drawable.ic_storage,
                         onClick = {
                             fabExpanded = false
@@ -243,8 +239,9 @@ fun RideHomeScreen(
                 }
             }
 
+            val bottomWorkoutType = lastWorkoutType ?: defaultWorkoutType
             FloatingActionButton(
-                onClick = onStartCycling,
+                onClick = { onRecordLast(bottomWorkoutType) },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = 24.dp, bottom = 24.dp)
@@ -254,8 +251,8 @@ fun RideHomeScreen(
                 contentColor = Color.White,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_bike),
-                    contentDescription = "开始骑行",
+                    painter = painterResource(Icon.getIcon(bottomWorkoutType.icon)),
+                    contentDescription = bottomWorkoutType.title,
                     modifier = Modifier.size(48.dp),
                 )
             }

@@ -164,15 +164,6 @@ fun AppNavigation(
     ) {
         composable<Route.RideHome> {
             RideHomeScreen(
-                onStartCycling = {
-                    navController.navigate(
-                        Route.Recording(
-                            workoutTypeId = "cycling",
-                            isLaunchAction = true,
-                            autoStart = false,
-                        )
-                    )
-                },
                 onRecord = onRecord,
                 onRecordLast = onRecordLast,
                 onEnterWorkout = { navController.navigate(Route.EnterWorkout()) },

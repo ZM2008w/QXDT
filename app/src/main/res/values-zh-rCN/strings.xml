@@ -211,6 +211,9 @@
     <string name="setDuration">设置时长</string>
     <string name="importWorkout">导入锻炼记录</string>
     <string name="enterWorkout">请输入锻炼类型</string>
+    <string name="rideMenuWorkoutType">锻炼类型</string>
+    <string name="rideMenuWorkoutGoal">锻炼目标</string>
+    <string name="rideMenuImport">导入记录</string>
     <string name="type">类型</string>
     <string name="workoutTypeAll">全部</string>
     <string name="workoutTypeAdd">添加</string>
