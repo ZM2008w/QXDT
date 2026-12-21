@@ -1,0 +1,101 @@
+name: "1. 应用界（手动）"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 写入补丁并提交到仓库
+        shell: bash
+        run: |
+          python3 - <<'PY2'
+          import base64, gzip, os, sys
+          from pathlib import Path
+
+          ws = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          root = None
+          if (ws / "settings.gradle").is_file():
+              root = ws
+          else:
+              for p in ws.rglob("settings.gradle"):
+                  if ".git" in p.parts or "_src" in p.parts:
+                      continue
+                  root = p.parent
+                  break
+          if root is None:
+              print("错误：仓库里没有找到解压后的源码（settings.gradle）。请先把源码放到仓库根目录或某个子文件夹。")
+              sys.exit(1)
+
+          Path("/tmp/project_root.txt").write_text(str(root), encoding="utf-8")
+
+          files = {
+            'app/src/main/java/de/tadris/fitness/recording/component/GpsSampleComponent.kt': (
+              'H4sIAAAAAAACA51ZW3MTVxJ+1684yUNKIvZYCJxivcYVYctGi2ypdAnrJ9VYOpImjGZUMyN5XRuqbBZiY7BxblzMxYHFgYIETLj4'
+              'SvxfEs3IfuIvbJ+532SJ9QPRnOn+TvfXffp0T/qOBdAxNMzXZgSmXJFQsBBCkXDkC/QPmuMYEWUKFcxMYTT4tfr8pUQXBUakingI'
+              '9IhqtgJSJYbFCP5bowUJ8SU0ykh8VqALF3Qh85kIlQSMkciXpGlawANohq+jAs0hARcZURKYqboEWBKiuWIfL6AqX2RKMwSE/MF6'
+              'nStiAUkVjCQsVEWyHXkYm8ihMcxhgWZRqj7FMgWUYAqYEzGiwTCyIlZwEU2ZWERrlNiS0W1BozyA0xLDcz0IM/BeQA0siPCMThj7'
+              '6KA9iBcMoCAtES8ExNeIbghMn0EsLVnqlB8PlrtFxHAqeIWvgVsVwANHpxmWRUB9XcSlOttD9EEYnY9nzyZzWRSdmETno+l0dCI7'
+              '+XcQlio8vMUNrEEx1RrLADI4JtCcNAP2E4TxWHr4LKhEz8QT8ewkeIFG49mJWCaDRpNpFEWpaDobH84lommUyqVTyUyMQiiDiVmY'
+              'ABzBc0kNF/BYxBLNsKLh9SREWATr2CKq0A0MkS5gpgG20agAidc5ggSEZnmurLoJwiTVBL4s0FUwLl5CHC/1IBGMHKxIUm2gr296'
+              'epoqc3WKF8p9rAYi9g0Rg/oCgRoEgC4TMyk9nUuMxGFRpMAyXigyXJkq8NUaz2FOCgSASV5Q81HgmSLF8gU1RaiE/sMQ8MJBLtFU'
+              'GsKCMzSEA3eQPM8LF0A4O1PD4zQHFgrtFSxL0+ovLGSw0ABPu1eBXxkJsrQbDZMOaqwmDpsP5BfNETIMVrJ8gpYSEKpuUEmySiaP'
+              'wxWaK+MYWeteOSXAal3A/5eyLTQdNOsSw5qG5uBBNGQhw6gyVBFO4Kd4SQOeqouUCnim3lEuU58SC1AGsF2wStdEOE1lDMQLmIIa'
+              'iGF7J7EXeIllOBCVKhQ9JQYCBZYWRQTx0Twyo4QGkCtHrFf/DgRIBSsYcUT81Ne4QNaR/tfXh+QXq833S63f/5B3fpE3XzR3lg/2'
+              '7zS3nsmzex/2FlqvXn/Yu9pavdy6tN26+0ZZXm9uPZL3/vNh727r9W5rd+3P2XvN/YfyjU1579Wfs/dBUl54DJitnX3l9kt0IowA'
+              'wtyvJjANSEowiRMl1IBaMB79Zz46PJxLR4cn8+OxbCydQadRpL8UsBup7aUsrgP+4ewamNp8v+wytdongqkf9q7LS2+aW7PNrWsH'
+              'm6/l+R35j4WD/Xuwrly/enj/jvLbI2XvUuvJrvz4cmvl2yNMy2Sj2XhyIpqezGdSsdgI2BWm+h12ySuXD/ZX5MWnrVe78oNryr3Z'
+              'w+e35ZUFANbMtNt18O7Kwf68vPFKfv+DsrDSevDr4a03YCNQ24Egdfv88ORwIj4xptJDhTUD/hZGF6p9la7007mJCU3/eMTQP3mC'
+              'inSPcD6aOKchnFIBCELkFHWqe4SR2Gg0l8gSG8AHJ5fbr5Xd7yDSyk8bH/ZWD94tyhs3yL/q+l+zc8ruA3llmaw8Xj0qbOPJZPYs'
+              'mJkfSya1oJ3qtzJJTXQ0CAZ0Sk0LaDw2Es+Nq1Bf9HuAIt0DpZJwDatphHwsivSrQHZSSDrBuXRQc725uy7fWJQfXIITqWnrqfV4'
+              'Vd74DiAgx5pbS4fz83A04Ygovz7UcLqyMZrIxrO5kZhqZ6RDVL+KkYYimvA7w2HnGT7YvN/6Zbe5tagezmeQ9ZrV5AxvLzS3r8BZ'
+              'UV4+bz35Ho4LeHA4v6Tc3Dh4u6n8tk6c3lqS51Y1JuDxcG5fvrJ0+NO+snpJnrtHEuP904P97YNHz5VrV+W5G135mo5lYtn8WDSV'
+              'HycmHw/nw+FwQlW9qBlvaDdoaH8YbgTaOporYFXYIzBt3fHxIoh8+qlDhHSNDMdIqqyoVWtP+faAQuGXjItwAI2yPDSQp1HvcZ1d'
+              'YNbklDi/DLlxi1RrqMTLa/KTa/L9FeXn+ebWsnLrHRQc4K7141Pl/jrUaeXmb0AxCEOpBn7h39a9NVLsoTouPm3ufOtrTJqehtuK'
+              'kepFQsMID90cpiboibbCcK91L51lqhg4rtZI/iVMH7XAQ5iJX4ZHtqy2I8HAAu05LnZnpSndnZmGeIzFDbVhcIqr8jxMBgIDSKU6'
+              'GX3KkDRYCLaLeMh2IZPul9IFAVi05QT5c2ag/pYSSaN3lmcBkrKlIGWTNhHcKdoJgymaqkbTQ5WxNIJLdJ2VgiHKdI+YHrIfHQcL'
+              'dc4UtPvrj2kT9qB+afVU5JFg85yzUSwGgWSf3tFDtP1oAReYqukPHTd0trXqhj6drn1DUnhUktuQrv42pZkSCmrSn5xGzo6eMu7x'
+              'zz5D7USiuWwyn4rmMjG7CeRPwFJd4MyliwGHgUajr5JhPDiq+HFKv7Dkx8+gXXR1hsryVVLFf3+o3LuqicENpMy91MSa22ukyvz4'
+              'Dgq8w9NPzLGrQovRQqEOU/QM5Mk335gWUbS+TC7KcMn/1ZBfO/lxDAhqcSO1ADjwzD1BYyXkUJJsNcsxR5C0JgVtlBdsqi7fnSWV'
+              'YkSoI8GQ22w1PKaobqBplhOjx1N6Qx6solVHYMAIWn5TYq2CBaZAs0bxCDr3DXnBCAFFplTSwSw+ej1l3ea+Udq/vy6/uK3c3IZL'
+              'TPl5k7T48/Pw4/DWU+XJXYc0Icw0fNBRDiEhTCsG3SWWGo9P5EcgK0hDnx+Jj4666fXJDFd2mMRJGQDniiI4a+4IBwM6Byrskda/'
+              '1GRqGJNyaxrfZ+F4CIlQSG+NXq7bxwtgxm/CuK5NXM2tHdcwYTDmsGEIVel/pVi6LjJwZ6lr3mTrjg0w9QTlM5vBxAWtO+nZYLCE'
+              'VmLpDQxgqkd3lBdvtTaEuPZ2A1S0ttDuhX1I8/hirxRHGK8eZUxGaYt7U1UkCx4Vgu5UGSKVxg/dX3zQMzG20zUspFmWn8ZF25Xu'
+              'RDxmS7ZjUHr70efopCvJ2h6PITf8Uda0Cbgz+N2vkqZUjX3rxS0YwaHbNJMDUgEyGGZ3b96QjNlegy7UJ4/ttEECn5lJu6LrZi6i'
+              'snWiDVuEKatcnEb9pO8nN6r3rLi2OorFIxj08nQx4P900XHfnqTQ4ewq1ALlv7PK2rp2kZqDEPTD8pV1eeeHgDOtahUaKJmuYM5l'
+              're91ehzu094h1+DcWS3iVtPGZIciZkXsFCIjcMDrNbG7TNeyPK9fbUfdIWiozQznuFndY4Bxs5KrwtrKHU+f4cH0ntXX/BVs84Ol'
+              'YSxaLmucdNj089N6FI/ZSp6xPTDiVgh1MMkfz3zd61UJ+SWknVZzAGrXsfhNSu4SHmU1+4m2lWT6osaU/VbVyWuPAkfYYYOztfwK'
+              'CxJpbNq0mA3X63EM9osk1Y/61GER1ZkACIPPhxZ7TEzfe73qviHxTuTt09VnID8iU30GcvNQOptmUf0mDe8LAqaNj+6jAl81mmHT'
+              'vx4LwvJGpBu6TlBDCnWYD2u8KAXd3/cN3ZDf5xsytfn0PQP66G4Uy6BjPLbH0/u/b6jzyfS5ZC6bz06mYvm49X22d8j70fZjcIz5'
+              'zoGjL34Mjv61tudjdM7Gz3m21nEC7pru+arbjviOWWENz7b8IIukPMNwa0U6aCVN+w8X8aLlc9j6aSL3HAkiYHJuGpjkvSXpLrg+'
+              'b4wD5H1lnmCbXZTNMmdnSkm8lpXBUI/jMKbsXydCXp4952jATp09mw2/GU5rDanilEHeCM3DCYMXUAx9DiWE9+L/AOMHDllXIAAA'
+            ),
+          }
+
+          for rel, b64 in files.items():
+              p = root / rel
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_bytes(gzip.decompress(base64.b64decode(b64)))
+              print("已写入补丁文件：", rel, p.stat().st_size, "字节")
+          PY2
+          PROJECT_ROOT="$(cat /tmp/project_root.txt)"
+          git -C "$GITHUB_WORKSPACE" config user.name "github-actions[bot]"
+          git -C "$GITHUB_WORKSPACE" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$GITHUB_WORKSPACE" add -A -- \
+            "$PROJECT_ROOT/app/src/main/java/de/tadris/fitness/recording/component/GpsSampleComponent.kt"
+          if git -C "$GITHUB_WORKSPACE" diff --cached --quiet; then
+            echo "这些文件已经是补丁版本，没有产生新改动。"
+          else
+            git -C "$GITHUB_WORKSPACE" commit -m "增加 GPS 漂移过滤和轨迹平滑"
+            git -C "$GITHUB_WORKSPACE" push origin "HEAD:${GITHUB_REF_NAME}"
+            echo "补丁已提交到 ${GITHUB_REF_NAME} 分支。"
+            echo "本工作流只打补丁，不会自动构建；需要 APK 时请手动运行：2. 构建 APK（手动）。"
+          fi
