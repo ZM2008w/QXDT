@@ -50,8 +50,17 @@ class RecordingMapController {
     private val _navigationMode = MutableStateFlow(NavigationModeHandler.NavigationMode.Automatic)
     val navigationMode: StateFlow<NavigationModeHandler.NavigationMode> = _navigationMode.asStateFlow()
 
+    private val _headingUpEnabled = MutableStateFlow(false)
+    val headingUpEnabled: StateFlow<Boolean> = _headingUpEnabled.asStateFlow()
+
     internal fun updateNavigationMode(mode: NavigationModeHandler.NavigationMode) {
         _navigationMode.value = mode
+    }
+
+    fun toggleHeadingUp() {
+        val enabled = !_headingUpEnabled.value
+        _headingUpEnabled.value = enabled
+        navigationModeHandler?.setHeadingUpEnabled(enabled)
     }
 
     fun zoomIn() {
@@ -119,6 +128,7 @@ fun RecordingMapView(
             val navHandler = NavigationModeHandler(mapView)
             navHandler.init()
             navHandler.setNavigationModeListener { mode -> controller.updateNavigationMode(mode) }
+            navHandler.setHeadingUpEnabled(controller.headingUpEnabled.value)
             mapView.setOnTouchListener(navHandler)
 
             controller.mapView = mapView

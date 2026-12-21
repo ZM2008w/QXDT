@@ -168,6 +168,32 @@ fun GpsInfoPill(
 }
 
 @Composable
+fun HeadingUpButton(
+    enabled: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val containerColor =
+        if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+    val contentColor =
+        if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(
+        shape = CircleShape,
+        color = containerColor,
+        shadowElevation = 4.dp,
+        modifier = modifier,
+    ) {
+        IconButton(onClick = onToggle) {
+            Icon(
+                painter = painterResource(R.drawable.ic_heading_up),
+                contentDescription = null,
+                tint = contentColor,
+            )
+        }
+    }
+}
+
+@Composable
 fun MapControlButtons(
     mapController: RecordingMapController,
     isMapMoved: Boolean,

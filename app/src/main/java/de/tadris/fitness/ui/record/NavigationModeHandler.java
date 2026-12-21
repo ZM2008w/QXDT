@@ -20,6 +20,7 @@
 package de.tadris.fitness.ui.record;
 
 import android.annotation.SuppressLint;
+import android.location.Location;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -28,13 +29,26 @@ import androidx.annotation.Nullable;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.mapsforge.core.model.LatLong;
+import org.mapsforge.core.model.Rotation;
 import org.mapsforge.map.android.view.MapView;
 import org.mapsforge.map.view.InputListener;
 
+import java.util.ArrayDeque;
+import java.util.Iterator;
+
 import de.tadris.fitness.recording.component.GpsComponent;
 import de.tadris.fitness.recording.event.LocationChangeEvent;
+import de.tadris.fitness.util.LocationUtils;
 
 public class NavigationModeHandler implements View.OnTouchListener, View.OnClickListener, InputListener {
+    // 车头朝上：最近 10 秒内最近的一个至少 7 米远的点，用来确定行进方向
+    private static final long HEADING_WINDOW_MS = 10_000L;
+    private static final double HEADING_MIN_DISTANCE_METERS = 7.0;
+    // 角度平滑系数与最小重绘角度
+    private static final float HEADING_SMOOTHING = 0.35f;
+    private static final float HEADING_MIN_CHANGE_DEGREES = 1.5f;
+    private static final float MAX_HEADING_ACCURACY_METERS = 25f;
+
     private boolean focusedInitially = false;
     private NavigationMode navigationMode = NavigationMode.Automatic;
     private boolean navigationModeUpdateReq = true;
@@ -42,6 +56,22 @@ public class NavigationModeHandler implements View.OnTouchListener, View.OnClick
     private NavigationModeListener navigationModeListener = null;
     private LatLong currentGpsPosition = null;
     private final MapView mapView;
+
+    private boolean headingUpEnabled = false;
+    private float currentMapRotationDegrees = 0f;
+    private final ArrayDeque<TrackPoint> recentPositions = new ArrayDeque<>();
+
+    private static class TrackPoint {
+        final long time;
+        final double latitude;
+        final double longitude;
+
+        TrackPoint(long time, double latitude, double longitude) {
+            this.time = time;
+            this.latitude = latitude;
+            this.longitude = longitude;
+        }
+    }
 
     public enum NavigationMode {
         Automatic,
@@ -75,6 +105,27 @@ public class NavigationModeHandler implements View.OnTouchListener, View.OnClick
 
     public void removeNavigationModeListener() {
         navigationModeListener = null;
+    }
+
+    public void setHeadingUpEnabled(boolean enabled) {
+        if (this.headingUpEnabled == enabled) {
+            return;
+        }
+        this.headingUpEnabled = enabled;
+        this.recentPositions.clear();
+        if (enabled) {
+            Rotation rotation = mapView.getMapRotation();
+            this.currentMapRotationDegrees = rotation == null
+                    ? 0f : normalizeDegrees(rotation.degrees);
+        } else {
+            // 关闭时马上恢复默认的正北朝上
+            this.currentMapRotationDegrees = 0f;
+            applyMapRotation(0f);
+        }
+    }
+
+    public boolean isHeadingUpEnabled() {
+        return headingUpEnabled;
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -145,11 +196,67 @@ public class NavigationModeHandler implements View.OnTouchListener, View.OnClick
     public void onLocationChange(LocationChangeEvent e) {
         currentGpsPosition = GpsComponent.locationToLatLong(e.location);
 
+        if (headingUpEnabled && e.location != null) {
+            updateHeadingUp(e.location);
+        }
+
         if (navigationMode == NavigationMode.ManualInScope && distanceThresholdExceeds()) {
             updateMode(NavigationMode.Manual, UpdateMode.OnChange);
         }
 
         managePositioning();
+    }
+
+    private void updateHeadingUp(Location location) {
+        if (!location.hasAccuracy() || location.getAccuracy() <= 0f
+                || location.getAccuracy() > MAX_HEADING_ACCURACY_METERS) {
+            return;
+        }
+
+        long now = LocationUtils.getTimeFor(location);
+        while (!recentPositions.isEmpty() && now - recentPositions.peekFirst().time > HEADING_WINDOW_MS) {
+            recentPositions.removeFirst();
+        }
+
+        TrackPoint reference = null;
+        float[] results = new float[2];
+        Iterator<TrackPoint> iterator = recentPositions.descendingIterator();
+        while (iterator.hasNext()) {
+            TrackPoint point = iterator.next();
+            Location.distanceBetween(
+                    point.latitude, point.longitude, location.getLatitude(), location.getLongitude(), results);
+            if (results[0] >= HEADING_MIN_DISTANCE_METERS) {
+                reference = point;
+                break;
+            }
+        }
+
+        if (reference != null) {
+            float delta = normalizeDegrees(-results[1] - currentMapRotationDegrees);
+            if (Math.abs(delta) >= HEADING_MIN_CHANGE_DEGREES) {
+                currentMapRotationDegrees = normalizeDegrees(
+                        currentMapRotationDegrees + delta * HEADING_SMOOTHING);
+                applyMapRotation(currentMapRotationDegrees);
+            }
+        }
+
+        recentPositions.addLast(new TrackPoint(now, location.getLatitude(), location.getLongitude()));
+    }
+
+    private void applyMapRotation(float degrees) {
+        float centerX = mapView.getWidth() / 2f;
+        float centerY = mapView.getHeight() / 2f;
+        mapView.getModel().mapViewPosition.setRotation(new Rotation(degrees, centerX, centerY));
+    }
+
+    private static float normalizeDegrees(float degrees) {
+        float normalized = degrees % 360f;
+        if (normalized > 180f) {
+            normalized -= 360f;
+        } else if (normalized <= -180f) {
+            normalized += 360f;
+        }
+        return normalized;
     }
 
 

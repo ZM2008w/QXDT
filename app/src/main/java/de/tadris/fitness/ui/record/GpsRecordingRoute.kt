@@ -32,8 +32,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -244,6 +247,7 @@ fun GpsRecordingScreen(
     val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
     val mapController = remember { RecordingMapController() }
     val navigationMode by mapController.navigationMode.collectAsState()
+    val headingUpEnabled by mapController.headingUpEnabled.collectAsState()
 
     var showCustomDelayDialog by remember { mutableStateOf(false) }
 
@@ -299,6 +303,14 @@ fun GpsRecordingScreen(
             }
         },
         mapOverlays = {
+            HeadingUpButton(
+                enabled = headingUpEnabled,
+                onToggle = { mapController.toggleHeadingUp() },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(12.dp),
+            )
             GpsInfoPill(
                 gpsState = gpsState,
                 satelliteCount = satelliteCount,
