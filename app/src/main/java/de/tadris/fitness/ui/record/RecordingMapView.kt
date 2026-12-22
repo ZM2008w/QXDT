@@ -107,7 +107,7 @@ private class LocationMarkerLayer(
         strokeWidth = 20f
         color = strokeColor
     }
-    private val trianglePath = AndroidGraphicFactory.INSTANCE.createPath()
+    private val markerPath = AndroidGraphicFactory.INSTANCE.createPath()
 
     fun setPosition(position: LatLong) {
         if (latLong != position) {
@@ -140,23 +140,25 @@ private class LocationMarkerLayer(
         val scale = model.scaleFactor
         val halfWidth = 15f * scale
         val tipY = pixelY - 18f * scale
-        val baseY = pixelY + 12f * scale
+        val wingY = pixelY + 14f * scale
+        val notchY = pixelY + 5f * scale
 
         if (pixelX + halfWidth < 0f || pixelX - halfWidth > canvas.width
-            || tipY > canvas.height || baseY < 0f
+            || tipY > canvas.height || wingY < 0f
         ) {
             return
         }
 
         canvas.save()
         canvas.rotate(headingDegrees, pixelX, pixelY)
-        trianglePath.clear()
-        trianglePath.moveTo(pixelX, tipY)
-        trianglePath.lineTo(pixelX + halfWidth, baseY)
-        trianglePath.lineTo(pixelX - halfWidth, baseY)
-        trianglePath.close()
-        canvas.drawPath(trianglePath, strokePaint)
-        canvas.drawPath(trianglePath, fillPaint)
+        markerPath.clear()
+        markerPath.moveTo(pixelX, tipY)
+        markerPath.lineTo(pixelX + halfWidth, wingY)
+        markerPath.lineTo(pixelX, notchY)
+        markerPath.lineTo(pixelX - halfWidth, wingY)
+        markerPath.close()
+        canvas.drawPath(markerPath, strokePaint)
+        canvas.drawPath(markerPath, fillPaint)
         canvas.restore()
     }
 }
@@ -312,7 +314,7 @@ fun RecordingMapView(
                 layerHolder.polyline = polyline
             }
 
-            // Add or update the rotating triangle location marker
+            // Add or update the rotating arrow location marker
             if (currentPosition != null) {
                 val marker = layerHolder.locationMarker
                 if (marker == null) {
