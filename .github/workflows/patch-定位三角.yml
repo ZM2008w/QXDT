@@ -1,0 +1,103 @@
+name: "1. 应用定位三角补丁（手动）"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 写入补丁并提交到仓库
+        shell: bash
+        run: |
+          python3 - <<'PY2'
+          import base64, gzip, os, sys
+          from pathlib import Path
+
+          ws = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          root = None
+          if (ws / "settings.gradle").is_file():
+              root = ws
+          else:
+              for p in ws.rglob("settings.gradle"):
+                  if ".git" in p.parts or "_src" in p.parts:
+                      continue
+                  root = p.parent
+                  break
+          if root is None:
+              print("错误：仓库里没有找到解压后的源码（settings.gradle）。请先把源码放到仓库根目录或某个子文件夹。")
+              sys.exit(1)
+
+          Path("/tmp/project_root.txt").write_text(str(root), encoding="utf-8")
+
+          files = {
+            'app/src/main/java/de/tadris/fitness/ui/record/RecordingMapView.kt': (
+              'H4sIAAAAAAACA80ba3PbNvK7fgXy4TpkotB5THtXXWxXceREd36NJKfx3Nx4YBKS0FCECoJS1Fb//RYvkuBDkpt05vghFondxb6w2F0gR0876Ck6Y8sNp7O5'
+              'QF7oo1cvXv2A/oWThKZoHM4JfSDozS/q/SeBI07TICIngCdRJ3OAmtKYIPi7xFwgNkXnVLAJx+FnA5S/S6ApJwSlbCrWmJMe2rAMhThBnEQ0FZw+ZAJoCYST'
+              '6IhxtGARnW4kEfnA9yyJCEdiTpAgfJHK6eTL+6tb9J4khOMY3WQPMQ3RBQ1JkhKEgTH5JZ2TCD3ktCTWueRlbHhB5wyIY0FZ0kWEwjhHK8JTeEev7TyGaBcx'
+              'bgl5WEgpOGJLiesD6xsUY1GgB0YP8nF0UYgcIZqoCeZsCaLNgSYIu6ZxjED9WUqmWdy1NAAB/TycfLi+naD+1R36uT8a9a8md/8EBDFnMEpWRJOji2VMgToI'
+              'yHEiNiCHpXI5GJ19ALT+2+HFcHIHEqHz4eRqMB6j8+sR6qOb/mgyPLu96I/Qze3o5no8CBAaE8kesUR26H2qzAd6jYjANE7LWrgDq6fAaRyhOV4RsH5I6Ar4'
+              'xCgEZ9xvVUsIxyyZKbEBQbogZzOOF8DocIoSJrooBYbfzIVY9o6O1ut1MEuygPHZUawJpUcnkrGjzhJsgmeS28B4+ZSKhKRpkNEA+GM86nRAnYwr5+SMRkHI'
+              'EkESEZzJv19EdXiOeSQ9KxjDTOAwu4cHYDNxCMwFeI1Uyh7YS5yAPDWoFSXrYJzxKQ7V2ujr7+ZLBfpLgENBV1RsQFYYSUlwwUIc983XGriF4lki6IKAZuQ7'
+              'fojJXtB3NDWgg+mUhGIvAicLsnioSVgAguEuZfygu2EijtdBGNPlhL2VISDdBQzetZzTMA0E6/PZwy7QJQQBWAQLrbJmH9mB8BEMtQuakxReY8ZHJIXwE5Jd'
+              'wNLqFBjgbBkYizfSjymofhPGYGf76xAY5ZfXDynhqwZdFwiOE+XY1+uSN9fX36h9CCRb4GVwiZcVb//MREwTqQIO8ZACcDCN2Tq4zIT0sLGA+HwOH/bBHwyI'
+              '0xooRBnJXQomnUnRYWXm3nOGkxVOD4G8wWJ+CNxYbApbNQDCTkriQDk4TWZv2Ze9sBdYXEB03Qt3w2gRuFqhRkyovXUHIOgzDi4JD7Fg/IazXyAKtGJIu9uY'
+              'livBuPZ7/X4OwYvxzX58FRPBicpLog4d4w3hoJVN4WZtQBFbJzHDUTCB1OideTkIk8ECgl+g1HgDjkZcvwNAMQ/wQ9rphDFOUzRSGxMYFLiXEYazOCbcowkV'
+              'FMcfCJZjt8tBIr0+6qG3jMUE0q1jJHhGfPR7R+VVMjIksMmuMOzZWg89ZBRyCsBJFsd1yASv6EwZFcIs+QDahLl76Krpc05FkVlyuoLVAlRidO+SAbjqIvUa'
+              'KQbu16CfCQbqoaGvppCkXco9lFN8cwjFE2Clwlx5mXt+gyzzisabpGkxTsH2vGa2gnFjQMVbFa6Ju9xg0yxB2RLyW+JK6S2Uag5RiHUX+VQVA3xn0naSmgLa'
+              '6vnltILNZjHJ5fX8wg8LglJwkivtSV04NUMxf/M4oBoiOWSjl54GKRFVC3ikbAn5cCIynjgkS3L9xthimHhltZjFc6qD3mlg3m9YSiUHp4HFaaJ1nYnHE1NI'
+              'VWpTFmbp+2XqkGtRBEvOIBf+7MnVaQkBKevWOs7IDVthYv6ZcBXJvIr3c1n0yA2jh8zO0a1BGKO9IzOovNIeAk/FQoNBEQk5EqQzPTRMzDeojthnUv7qI0ld'
+              'zm4lKy8/SeMGg8uDGzRuBcHwajzpX50NgpATwFLAnh/g5TLelFQFzqH2U0/9G5wPLy4Kp1BJF8yQc2yUVuVGc/9X8DOejK7/PSg40jP9TCMog46hgJ/WeC1p'
+              'soVbKERxAstU5huHsyvmNtBItwM2rXN6S/Mj94ayK9Ip8oy3oCfHyMKWQeRjQQoIZ5iTXzOSihGRGbxXqGNbXQ7FWjee50WOB/pOHOKQaMYCw6wGCj2vOK4j'
+              'hwY+QS//8WLqG9Tnx+j1DyUzFHBv0PMy4LMGQNjeNbCPTo7Ry2lVKy4vBZuP141MNjiFPVcqSQHmcA9Foiijdf7SzSFk8LkgKxLD+EaQYiBUuW0P6Ry3+C7Y'
+              '8oJMhUoXe0j9KQa5SQ97yCaKesyvbBEqFEqZoVqEPOlSvZ72TKR2QfFyTH9TCUUtpwxmRFzqcS8XpKupB5CGEjniO+SW9AuJPwE1r4GcbENQkUVkwm4UnHXv'
+              'YqRrGfLBn8q6CL74UE0qR/QaprxrmxK0VJrxrpjRDLRPuGmbMIWyzO7icaDe9NJ3oOY4ntpg8/L7KXqq8RwYQZeScSPBc1gdzXAPOCUlwGfo5asC0FkWRv/P'
+              'StO/QS+m6I8/rGmel4ZOjBsGa/nqLA1AUNzlIHOimp/wXXMjyeYY1dVXcbRtp+L3QYpXpKRW81X5N/Hctds1nJu/dwVWORoHUCJj7rUMLmART5hnCUnJWiBl'
+              'OZFDlvXY1XIfhPb8ULQwhkK/rgcZZdS2UQbulvfKQ1Hyzb6uawh8UE96pWzmp1IjSga7ct0kcyod+GRJT+wOBhFMdtremO3rRMejMOOcJPk2l+9up3mys8B8'
+              'U01kwrw067WUbLAEbD8L/d5W1vloa5IleGfrgomirJviODWxeGF6X1DJmV8yFJqfMpX6Pa84bJcPAJz+XmDErURYiRI73RuL6PZ0LHqnwDJ55BnlACQ7aIDp'
+              'dLG8ke5qBS6obxpunt9Ca6w86BEUNUKJriJ8dIR0e16V4ylohjPIf3XllBZzy9EPLI6qlmMPMj5X8omlKeblrqd/OUW1BYudJLvXlHQ34oVEFnkkGurCMt7U'
+              'HMIFh6UAOb3JiEwKBJAm6G23hblC3bS01jU9zNysFkz2TyyMXE0OQLWv6xmiXYVW3d/Tcu9aWVJPCfv1eJMKshgTvqJgVMvLeHA1vh7djwejj8OzgY9weorc'
+              'BnidvEyIyyCnQUxEJc5TNec7MsVZLDRBz6EbTO5uBvej60l/Mry+uv84OJtcj3yHhnxg5RxI6no0HFxpatV8ze6BrnaeaF9A331n5TJfqnuWXq/61ABkNz7a'
+              'Qw2HChXMapVg07RLDMH4C9BSztPnHG+8H/2dqDj6JYM5oj+ByjgFFtXELt7rXXhQbmLr5bWF0ASeLhgTcxIVOLAkahhO0swSrcOzOexMsoMgdeko1m/QaB52'
+              'f6OLTKVR6zlJkMYOtC0DsVmSNmT57HdG9PxkB36dBjjpyLHvOWeLj0Tmf55r+C7SrKqeS+rvnEMKarJ1Sx0EVi1X8/k0sNTlanEPpIJcphd7Z8FfaPpJ7boH'
+              'gd7tB9VmqXDv71GqfNqE+PHFfqPYR4kDqnKN1P80HN/fHUzgrpnA5fDqdnz/aS+Z7Z+WFKrcbyLqoZweJPDdXyjwq79/S4G/2sLfwrYEIuY3kemrzfe1hts+'
+              'IgxCNiezbpWAw9ag045aAFTS6j933crm5j8u6F4X25vnEuqWt77dVEuA/3nx387jFbE7I5FuUI75u+awblMplfezobaKvK3lXco6UjDbszO7pfzCMkgnPb/U'
+              'xkB/U400KGvlH/vaOItMpJ4UqcGucF7PCJp6bU5zrpxyyDO2ZvG1jtonbu5CVthpxT60LdmOt6dNuV9PXvXTM0PqKXoRvP7+IEM1O0mp9ArcUkam9QdoqEzA'
+              'LbnKp0LW6yoU64twuzdF7IdQD+FwY5NEneDZLPEUoocBUAmJD2LcQiXXaVdFWolXM5m8c5vCezbV7xrAbmVtm5Lp3eCif3d/O3RFYoku2MA7K/NkSetMfonB'
+              'Rt8uUd0296JrZaLbYKjWicxcNpFlZ+MtFGD/3qSpEItq5dBiZYpL3VqxZ2tFo+Onlsst9fSQtKX5OYVAkQggSRgNxreXg/Y9dbHS9wCsznUXIphCMYHDOcik'
+              'PlQFqq5hDURTVLt+4CNzzSAZkTRblBt0u1fe9hDpbvq34/8L4W5wln6NbHnis21ZhcUv101Ld51wFFmn8ay3FhyVFoR75NVGDrISCCs7KDqrqXTHqzjTmepT'
+              'PHB8WBuNi8IsgmNU3KjybG/Ql8Exg89L2ysroyZ4ZU6UAbvxMoFnqLtWKfACeS/Cax2FyV2yRcdCHVdIc5XWc+tVB79ibneK2pWAEsnmGwcuw0ZGSeo6mbAs'
+              'nOexspioor6GKHRsCbUBNp7ly95gPkmnia/CWYqTN60p5RR2+gbXMO3QnLGmlexOeXSERspnEWy1urWeN0I7bfuxBTAdOTOtcX6Piqr1mnCdm0YlbvpRlDMg'
+              'I8ma6MvH9mzZTepkqHHPAwKaXjExWCzFBlLPhhinjuz+xHF/vSklvwf27L58ptAC2n4BoAK3+x6BI0ihTdu09hSR7h7ZGsQx+IG6HwAk0opm6yjWyyCI6use'
+              'lkYdtMUFGl1t2+gUoGWzCOSlc13oQTZpj5vyvjxwJbPEmptUzoTaurBFlJVUgMX2RLTTtPFZvHbqeTAm60s7SevNnaanIkm3FbA9Cd+BUzv7ORS2ONtpxmje'
+              '6Gs+lKvFf2RdICOKxe08qpbTNgvKF2MqOvb34FXKkXbF+3vymlY+d9VDh0Xh/dorH1nVWZPe7R5pyjONlmUlh544aqgefzUtDesM+mZD5Sad1POZorLfOjtn'
+              'bqr5t02brsy/Y4LTnfvuvv3+1FikOS+q7Cv7iUWkIQNrTE5q5jwkM6niWItERO5em34cl68pFapaFIfX9qfzvzU839wU6mw7/wP0LS7/0DYAAA=='
+            ),
+          }
+
+          for rel, b64 in files.items():
+              p = root / rel
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_bytes(gzip.decompress(base64.b64decode(b64)))
+              print("已写入补丁文件：", rel, p.stat().st_size, "字节")
+          PY2
+          PROJECT_ROOT="$(cat /tmp/project_root.txt)"
+          git -C "$GITHUB_WORKSPACE" config user.name "github-actions[bot]"
+          git -C "$GITHUB_WORKSPACE" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$GITHUB_WORKSPACE" add -A -- \
+            "$PROJECT_ROOT/app/src/main/java/de/tadris/fitness/ui/record/RecordingMapView.kt"
+          if git -C "$GITHUB_WORKSPACE" diff --cached --quiet; then
+            echo "这个文件已经是补丁版本，没有产生新改动。"
+          else
+            git -C "$GITHUB_WORKSPACE" commit -m "定位圆点改为随手机方向旋转的三角形"
+            git -C "$GITHUB_WORKSPACE" push origin "HEAD:${GITHUB_REF_NAME}"
+            echo "补丁已提交到 ${GITHUB_REF_NAME} 分支。"
+            echo "本工作流只打补丁，不会自动构建；需要 APK 时请手动运行：2. 构建 APK（手动）。"
+          fi
