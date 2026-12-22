@@ -18,6 +18,12 @@
  */
 package de.tadris.fitness.ui.record
 
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.view.Surface as AndroidSurface
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -25,6 +31,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -35,13 +43,20 @@ import de.tadris.fitness.ui.map.MapManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.mapsforge.core.graphics.Canvas
+import org.mapsforge.core.graphics.Path
 import org.mapsforge.core.graphics.Style
+import org.mapsforge.core.model.BoundingBox
 import org.mapsforge.core.model.LatLong
+import org.mapsforge.core.model.Point
+import org.mapsforge.core.model.Rotation
+import org.mapsforge.core.util.MercatorProjection
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.android.view.MapView
+import org.mapsforge.map.layer.Layer
 import org.mapsforge.map.layer.download.TileDownloadLayer
-import org.mapsforge.map.layer.overlay.FixedPixelCircle
 import org.mapsforge.map.layer.overlay.Polyline
+import kotlin.math.abs
 
 class RecordingMapController(initialHeadingUpEnabled: Boolean = true) {
     internal var mapView: MapView? = null
@@ -77,6 +92,75 @@ class RecordingMapController(initialHeadingUpEnabled: Boolean = true) {
     }
 }
 
+private class LocationMarkerLayer(
+    private var latLong: LatLong,
+    private var headingDegrees: Float,
+    fillColor: Int,
+    strokeColor: Int,
+) : Layer() {
+    private val fillPaint = AndroidGraphicFactory.INSTANCE.createPaint().apply {
+        setStyle(Style.FILL)
+        color = fillColor
+    }
+    private val strokePaint = AndroidGraphicFactory.INSTANCE.createPaint().apply {
+        setStyle(Style.STROKE)
+        strokeWidth = 20f
+        color = strokeColor
+    }
+    private val trianglePath = AndroidGraphicFactory.INSTANCE.createPath()
+
+    fun setPosition(position: LatLong) {
+        if (latLong != position) {
+            latLong = position
+            requestRedraw()
+        }
+    }
+
+    fun setHeadingDegrees(degrees: Float) {
+        var delta = degrees - headingDegrees
+        if (delta > 180f) delta -= 360f
+        if (delta < -180f) delta += 360f
+        if (abs(delta) >= 1f) {
+            headingDegrees = degrees
+            requestRedraw()
+        }
+    }
+
+    override fun draw(
+        boundingBox: BoundingBox,
+        zoomLevel: Byte,
+        canvas: Canvas,
+        topLeftPoint: Point,
+        rotation: Rotation,
+    ) {
+        val model = displayModel ?: return
+        val mapSize = MercatorProjection.getMapSize(zoomLevel, model.tileSize)
+        val pixelX = (MercatorProjection.longitudeToPixelX(latLong.longitude, mapSize) - topLeftPoint.x).toFloat()
+        val pixelY = (MercatorProjection.latitudeToPixelY(latLong.latitude, mapSize) - topLeftPoint.y).toFloat()
+        val scale = model.scaleFactor
+        val halfWidth = 15f * scale
+        val tipY = pixelY - 18f * scale
+        val baseY = pixelY + 12f * scale
+
+        if (pixelX + halfWidth < 0f || pixelX - halfWidth > canvas.width
+            || tipY > canvas.height || baseY < 0f
+        ) {
+            return
+        }
+
+        canvas.save()
+        canvas.rotate(headingDegrees, pixelX, pixelY)
+        trianglePath.clear()
+        trianglePath.moveTo(pixelX, tipY)
+        trianglePath.lineTo(pixelX + halfWidth, baseY)
+        trianglePath.lineTo(pixelX - halfWidth, baseY)
+        trianglePath.close()
+        canvas.drawPath(trianglePath, strokePaint)
+        canvas.drawPath(trianglePath, fillPaint)
+        canvas.restore()
+    }
+}
+
 @Composable
 fun RecordingMapView(
     routePositions: List<LatLong>,
@@ -95,9 +179,81 @@ fun RecordingMapView(
     // Track layers across updates
     val layerHolder = remember { object {
         var polyline: Polyline? = null
-        var locationCircle: FixedPixelCircle? = null
+        var locationMarker: LocationMarkerLayer? = null
         var centeredInitially: Boolean = false
+        var compassHeading: Float = 0f
     }}
+
+    val context = LocalContext.current
+    val view = LocalView.current
+    DisposableEffect(context, view) {
+        val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        val sensor = sensorManager?.let {
+            it.getDefaultSensor(SensorManager.TYPE_ROTATION_VECTOR)
+                ?: it.getDefaultSensor(SensorManager.TYPE_ORIENTATION)
+        }
+        if (sensorManager != null && sensor != null) {
+            val listener = object : SensorEventListener {
+                private val rotationMatrix = FloatArray(9)
+                private val adjustedMatrix = FloatArray(9)
+                private val orientation = FloatArray(3)
+                private var hasHeading = false
+                private var smoothedHeading = 0f
+
+                override fun onSensorChanged(event: SensorEvent) {
+                    val azimuth = when (event.sensor.type) {
+                        SensorManager.TYPE_ROTATION_VECTOR -> {
+                            SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+                            val displayRotation = view.display?.rotation ?: AndroidSurface.ROTATION_0
+                            val axisX: Int
+                            val axisY: Int
+                            when (displayRotation) {
+                                AndroidSurface.ROTATION_90 -> {
+                                    axisX = SensorManager.AXIS_Y
+                                    axisY = SensorManager.AXIS_MINUS_X
+                                }
+                                AndroidSurface.ROTATION_180 -> {
+                                    axisX = SensorManager.AXIS_MINUS_X
+                                    axisY = SensorManager.AXIS_MINUS_Y
+                                }
+                                AndroidSurface.ROTATION_270 -> {
+                                    axisX = SensorManager.AXIS_MINUS_Y
+                                    axisY = SensorManager.AXIS_X
+                                }
+                                else -> {
+                                    axisX = SensorManager.AXIS_X
+                                    axisY = SensorManager.AXIS_Y
+                                }
+                            }
+                            SensorManager.remapCoordinateSystem(rotationMatrix, axisX, axisY, adjustedMatrix)
+                            SensorManager.getOrientation(adjustedMatrix, orientation)
+                            orientation[0]
+                        }
+                        SensorManager.TYPE_ORIENTATION -> event.values[0]
+                        else -> return
+                    }
+                    val degrees = (Math.toDegrees(azimuth.toDouble()).toFloat() % 360f + 360f) % 360f
+                    if (!hasHeading) {
+                        smoothedHeading = degrees
+                        hasHeading = true
+                    } else {
+                        var delta = degrees - smoothedHeading
+                        if (delta > 180f) delta -= 360f
+                        if (delta < -180f) delta += 360f
+                        smoothedHeading = (smoothedHeading + delta * 0.35f + 360f) % 360f
+                    }
+                    layerHolder.compassHeading = smoothedHeading
+                    layerHolder.locationMarker?.setHeadingDegrees(smoothedHeading)
+                }
+
+                override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+            }
+            sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+            onDispose { sensorManager.unregisterListener(listener) }
+        } else {
+            onDispose {}
+        }
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -144,10 +300,6 @@ fun RecordingMapView(
             layerHolder.polyline?.let { layers.remove(it) }
             layerHolder.polyline = null
 
-            // Remove old location circle
-            layerHolder.locationCircle?.let { layers.remove(it) }
-            layerHolder.locationCircle = null
-
             // Add polyline if we have positions
             if (routePositions.isNotEmpty()) {
                 val paint = AndroidGraphicFactory.INSTANCE.createPaint()
@@ -160,20 +312,25 @@ fun RecordingMapView(
                 layerHolder.polyline = polyline
             }
 
-            // Add current position circle
+            // Add or update the rotating triangle location marker
             if (currentPosition != null) {
-                val fillPaint = AndroidGraphicFactory.INSTANCE.createPaint()
-                fillPaint.setStyle(Style.FILL)
-                fillPaint.color = locationCircleArgb
-
-                val strokePaint = AndroidGraphicFactory.INSTANCE.createPaint()
-                strokePaint.color = locationCircleStrokeArgb
-                strokePaint.setStyle(Style.STROKE)
-                strokePaint.strokeWidth = 20f
-
-                val circle = FixedPixelCircle(currentPosition, 15f, fillPaint, strokePaint)
-                mapView.addLayer(circle)
-                layerHolder.locationCircle = circle
+                val marker = layerHolder.locationMarker
+                if (marker == null) {
+                    val newMarker = LocationMarkerLayer(
+                        currentPosition,
+                        layerHolder.compassHeading,
+                        locationCircleArgb,
+                        locationCircleStrokeArgb,
+                    )
+                    mapView.addLayer(newMarker)
+                    layerHolder.locationMarker = newMarker
+                } else {
+                    marker.setPosition(currentPosition)
+                    marker.setHeadingDegrees(layerHolder.compassHeading)
+                }
+            } else {
+                layerHolder.locationMarker?.let { layers.remove(it) }
+                layerHolder.locationMarker = null
             }
             if (followPosition && currentPosition != null && !layerHolder.centeredInitially) {
                 mapView.model.mapViewPosition.setCenter(currentPosition)
