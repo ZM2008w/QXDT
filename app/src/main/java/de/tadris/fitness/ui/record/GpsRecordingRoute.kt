@@ -238,6 +238,8 @@ fun GpsRecordingScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToIntervalSets: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val prefs = remember { Instance.getInstance(context).userPreferences }
     val gpsState by vm.gpsState.collectAsState()
     val satelliteCount by vm.satelliteCount.collectAsState()
     val routePositions by vm.routePositions.collectAsState()
@@ -245,7 +247,7 @@ fun GpsRecordingScreen(
     val canStart by vm.canStart.collectAsState()
 
     val primaryColor = MaterialTheme.colorScheme.primary.toArgb()
-    val mapController = remember { RecordingMapController() }
+    val mapController = remember { RecordingMapController(prefs.headingUpEnabled) }
     val navigationMode by mapController.navigationMode.collectAsState()
     val headingUpEnabled by mapController.headingUpEnabled.collectAsState()
 
@@ -305,7 +307,7 @@ fun GpsRecordingScreen(
         mapOverlays = {
             HeadingUpButton(
                 enabled = headingUpEnabled,
-                onToggle = { mapController.toggleHeadingUp() },
+                onToggle = { prefs.headingUpEnabled = mapController.toggleHeadingUp() },
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .windowInsetsPadding(WindowInsets.statusBars)

@@ -43,24 +43,25 @@ import org.mapsforge.map.layer.download.TileDownloadLayer
 import org.mapsforge.map.layer.overlay.FixedPixelCircle
 import org.mapsforge.map.layer.overlay.Polyline
 
-class RecordingMapController {
+class RecordingMapController(initialHeadingUpEnabled: Boolean = true) {
     internal var mapView: MapView? = null
     internal var navigationModeHandler: NavigationModeHandler? = null
 
     private val _navigationMode = MutableStateFlow(NavigationModeHandler.NavigationMode.Automatic)
     val navigationMode: StateFlow<NavigationModeHandler.NavigationMode> = _navigationMode.asStateFlow()
 
-    private val _headingUpEnabled = MutableStateFlow(false)
+    private val _headingUpEnabled = MutableStateFlow(initialHeadingUpEnabled)
     val headingUpEnabled: StateFlow<Boolean> = _headingUpEnabled.asStateFlow()
 
     internal fun updateNavigationMode(mode: NavigationModeHandler.NavigationMode) {
         _navigationMode.value = mode
     }
 
-    fun toggleHeadingUp() {
+    fun toggleHeadingUp(): Boolean {
         val enabled = !_headingUpEnabled.value
         _headingUpEnabled.value = enabled
         navigationModeHandler?.setHeadingUpEnabled(enabled)
+        return enabled
     }
 
     fun zoomIn() {

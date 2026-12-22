@@ -57,7 +57,7 @@ public class NavigationModeHandler implements View.OnTouchListener, View.OnClick
     private LatLong currentGpsPosition = null;
     private final MapView mapView;
 
-    private boolean headingUpEnabled = false;
+    private boolean headingUpEnabled = true;
     private float currentMapRotationDegrees = 0f;
     private final ArrayDeque<TrackPoint> recentPositions = new ArrayDeque<>();
 

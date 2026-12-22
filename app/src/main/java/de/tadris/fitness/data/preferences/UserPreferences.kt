@@ -65,6 +65,9 @@ class UserPreferences(private val context: Context) : PreferenceProvider {
 
     var mapTheme by StringSharedPreference("mapTheme", "light")
 
+    // 记录页右上角“车头朝上”按钮：首次默认开启，之后记住用户选择
+    var headingUpEnabled by BooleanSharedPreference("headingUpEnabled", true)
+
     var trackStyle by StringSharedPreference("trackStyle", "purple_rain")
 
     var trackStyleMode by StringSharedPreference("trackStyleUsage", STYLE_USAGE_DIAGRAM)

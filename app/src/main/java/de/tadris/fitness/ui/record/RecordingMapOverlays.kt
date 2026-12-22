@@ -173,10 +173,11 @@ fun HeadingUpButton(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // 开启状态使用容器色：夜间模式更沉稳，日间模式更柔和，并与主题和悬浮按钮协调
     val containerColor =
-        if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+        if (enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
     val contentColor =
-        if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+        if (enabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         shape = CircleShape,
         color = containerColor,
