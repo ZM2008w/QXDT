@@ -189,8 +189,8 @@ fun RecordingMapView(
     DisposableEffect(context, view) {
         val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         val sensor = sensorManager?.let {
-            it.getDefaultSensor(SensorManager.TYPE_ROTATION_VECTOR)
-                ?: it.getDefaultSensor(SensorManager.TYPE_ORIENTATION)
+            it.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+                ?: it.getDefaultSensor(Sensor.TYPE_ORIENTATION)
         }
         if (sensorManager != null && sensor != null) {
             val listener = object : SensorEventListener {
@@ -202,7 +202,7 @@ fun RecordingMapView(
 
                 override fun onSensorChanged(event: SensorEvent) {
                     val azimuth = when (event.sensor.type) {
-                        SensorManager.TYPE_ROTATION_VECTOR -> {
+                        Sensor.TYPE_ROTATION_VECTOR -> {
                             SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
                             val displayRotation = view.display?.rotation ?: AndroidSurface.ROTATION_0
                             val axisX: Int
@@ -229,7 +229,7 @@ fun RecordingMapView(
                             SensorManager.getOrientation(adjustedMatrix, orientation)
                             orientation[0]
                         }
-                        SensorManager.TYPE_ORIENTATION -> event.values[0]
+                        Sensor.TYPE_ORIENTATION -> event.values[0]
                         else -> return
                     }
                     val degrees = (Math.toDegrees(azimuth.toDouble()).toFloat() % 360f + 360f) % 360f
