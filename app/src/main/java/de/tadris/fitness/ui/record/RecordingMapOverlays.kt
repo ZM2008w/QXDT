@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -173,11 +174,18 @@ fun HeadingUpButton(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 开启状态使用容器色：夜间模式更沉稳，日间模式更柔和，并与主题和悬浮按钮协调
-    val containerColor =
-        if (enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-    val contentColor =
-        if (enabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    // 开启状态按日夜模式固定配色：夜间贴近黑底，日间浅色清晰可辨
+    val darkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val containerColor = when {
+        !enabled -> MaterialTheme.colorScheme.surface
+        darkTheme -> Color(0xFF1F2828)
+        else -> Color(0xFFE7EFED)
+    }
+    val contentColor = when {
+        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
+        darkTheme -> Color(0xFF9DB1AD)
+        else -> Color(0xFF24423F)
+    }
     Surface(
         shape = CircleShape,
         color = containerColor,
