@@ -23,6 +23,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.SystemClock
 import android.view.Surface as AndroidSurface
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
@@ -57,6 +58,11 @@ import org.mapsforge.map.layer.Layer
 import org.mapsforge.map.layer.download.TileDownloadLayer
 import org.mapsforge.map.layer.overlay.Polyline
 import kotlin.math.abs
+
+// 方向箭头重绘阈值：角度变化小于该值时不重绘，避免传感器每次上报都重画整张地图
+private const val HEADING_REDRAW_THRESHOLD_DEGREES = 3f
+// 两次重绘的最短间隔（毫秒），防止角度突跳时连续重画
+private const val HEADING_REDRAW_MIN_INTERVAL_MS = 150L
 
 class RecordingMapController(initialHeadingUpEnabled: Boolean = true) {
     internal var mapView: MapView? = null
@@ -116,14 +122,18 @@ private class LocationMarkerLayer(
         }
     }
 
+    private var lastHeadingRedrawAt = 0L
+
     fun setHeadingDegrees(degrees: Float) {
         var delta = degrees - headingDegrees
         if (delta > 180f) delta -= 360f
         if (delta < -180f) delta += 360f
-        if (abs(delta) >= 1f) {
-            headingDegrees = degrees
-            requestRedraw()
-        }
+        if (abs(delta) < HEADING_REDRAW_THRESHOLD_DEGREES) return
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastHeadingRedrawAt < HEADING_REDRAW_MIN_INTERVAL_MS) return
+        headingDegrees = degrees
+        lastHeadingRedrawAt = now
+        requestRedraw()
     }
 
     override fun draw(
@@ -242,7 +252,8 @@ fun RecordingMapView(
                         var delta = degrees - smoothedHeading
                         if (delta > 180f) delta -= 360f
                         if (delta < -180f) delta += 360f
-                        smoothedHeading = (smoothedHeading + delta * 0.35f + 360f) % 360f
+                        // 采样频率降低后把平滑系数从 0.35 提到 0.5，保证箭头跟得上转向
+                        smoothedHeading = (smoothedHeading + delta * 0.5f + 360f) % 360f
                     }
                     layerHolder.compassHeading = smoothedHeading
                     layerHolder.locationMarker?.setHeadingDegrees(smoothedHeading)
@@ -250,7 +261,8 @@ fun RecordingMapView(
 
                 override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
             }
-            sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+            // 用 SENSOR_DELAY_NORMAL（约 200ms 一次）代替 SENSOR_DELAY_UI（约 60ms 一次），降低耗电
+            sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
             onDispose { sensorManager.unregisterListener(listener) }
         } else {
             onDispose {}

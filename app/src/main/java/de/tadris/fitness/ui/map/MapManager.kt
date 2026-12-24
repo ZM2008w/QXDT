@@ -93,11 +93,26 @@ class MapManager(private val activity: Activity) {
         sync { mapView.layerManager.redrawLayers() }
     }
 
+    private var offlineZoomMaxFromData: Byte = 0
+
+    // 记录离线地图包自身支持的最大缩放层级，多份地图取最大值
+    private fun rememberOfflineZoomMax(mapFile: MapFile) {
+        try {
+            val zoomMax = mapFile.mapFileInfo.zoomLevelMax
+            Log.i(TAG, "离线地图包最大层级: $zoomMax")
+            if (zoomMax > offlineZoomMaxFromData) {
+                offlineZoomMaxFromData = zoomMax
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "读取离线地图层级失败", e)
+        }
+    }
+
     private fun initTileCache(persistent: Boolean) {
         val cacheId = userPreferences.mapStyle + if (darkModeEnabled) "-dark" else ""
         tileCache = AndroidUtil.createTileCache(
             mapView.context, cacheId, mapView.model.displayModel.tileSize,
-            1f, mapView.model.frameBufferModel.overdrawFactor, persistent
+            1f, TILE_CACHE_OVERDRAW_FACTOR, persistent
         )
         if (darkModeEnabled) {
             tileCache = DarkModeTileCache(tileCache)
@@ -146,7 +161,9 @@ class MapManager(private val activity: Activity) {
         for (file in internalMaps) {
             try {
                 Log.i(TAG, "读取内部离线地图: ${file.name}, 大小=${file.length()}")
-                multiMapDataStore.addMapDataStore(MapFile(file), true, true)
+                val mapFile = MapFile(file)
+                rememberOfflineZoomMax(mapFile)
+                multiMapDataStore.addMapDataStore(mapFile, true, true)
                 loadedMaps++
             } catch (e: Exception) {
                 Log.e(TAG, "内部离线地图读取失败: ${file.name}", e)
@@ -193,6 +210,18 @@ class MapManager(private val activity: Activity) {
         }
         if (theme == null) {
             theme = InternalRenderTheme.DEFAULT
+        }
+
+        // 限制离线地图的最大缩放层级：默认按地图包自身支持的最大层级，避免无意义地一直放大
+        val zoomMaxLimit: Byte = when {
+            OFFLINE_ZOOM_MAX_FIXED > 0 -> OFFLINE_ZOOM_MAX_FIXED.toByte()
+            offlineZoomMaxFromData > 0 -> offlineZoomMaxFromData
+            loadedMaps > 0 -> OFFLINE_ZOOM_FALLBACK_MAX.toByte()
+            else -> 0
+        }
+        if (zoomMaxLimit > 0) {
+            Log.i(TAG, "离线地图缩放上限: $zoomMaxLimit")
+            sync { mapView.setZoomLevelMax(zoomMaxLimit) }
         }
 
         val renderLayer = TileRendererLayer(
@@ -314,6 +343,7 @@ class MapManager(private val activity: Activity) {
         }
         Log.i(TAG, "离线地图缓存文件: ${cachedFile.absolutePath}, 大小=${cachedFile.length()}")
         val mapFile = MapFile(cachedFile)
+        rememberOfflineZoomMax(mapFile)
         dataStore.addMapDataStore(mapFile, true, true)
     }
 
@@ -346,6 +376,13 @@ class MapManager(private val activity: Activity) {
     companion object {
         private const val TAG = "FitoTrackMapManager"
         private const val BUNDLED_DETAILED_THEME_ASSET = "mapsforge/Elevate.zip"
+        // 离线地图最大缩放层级：0 表示自动按离线地图包自身的最大层级限制；
+        // 想固定层级就把这里改成 15～22 之间的整数（例如 17）
+        private const val OFFLINE_ZOOM_MAX_FIXED = 0
+        // 地图包里读不到层级信息时的兜底上限
+        private const val OFFLINE_ZOOM_FALLBACK_MAX = 18
+        // 瓦片缓存容量倍数：越大越不容易在放大或拖动时丢瓦片，内存占用也越大（3.0 约 30MB）
+        private const val TILE_CACHE_OVERDRAW_FACTOR = 3.0f
         private const val OFFLINE_TEXT_SCALE_MIN = 0.8f
         private const val OFFLINE_TEXT_SCALE_MAX = 2.5f
         private val DARK_MODE_BACKGROUND_COLOR = 0xFF121212.toInt()
