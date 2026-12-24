@@ -112,7 +112,7 @@ class MapManager(private val activity: Activity) {
         val cacheId = userPreferences.mapStyle + if (darkModeEnabled) "-dark" else ""
         tileCache = AndroidUtil.createTileCache(
             mapView.context, cacheId, mapView.model.displayModel.tileSize,
-            1f, TILE_CACHE_OVERDRAW_FACTOR, persistent
+            1f, TILE_CACHE_OVERDRAW, persistent
         )
         if (darkModeEnabled) {
             tileCache = DarkModeTileCache(tileCache)
@@ -381,8 +381,9 @@ class MapManager(private val activity: Activity) {
         private const val OFFLINE_ZOOM_MAX_FIXED = 0
         // 地图包里读不到层级信息时的兜底上限
         private const val OFFLINE_ZOOM_FALLBACK_MAX = 18
-        // 瓦片缓存容量倍数：越大越不容易在放大或拖动时丢瓦片，内存占用也越大（3.0 约 30MB）
-        private const val TILE_CACHE_OVERDRAW_FACTOR = 3.0f
+        // 瓦片缓存的 overdraw 余量（mapsforge 的 double 参数）：越大缓存瓦片越多，
+        // 越不容易在放大或拖动时丢瓦片，内存占用也越大。默认 1.2，这里 1.8 约多一倍瓦片。
+        private const val TILE_CACHE_OVERDRAW = 1.8
         private const val OFFLINE_TEXT_SCALE_MIN = 0.8f
         private const val OFFLINE_TEXT_SCALE_MAX = 2.5f
         private val DARK_MODE_BACKGROUND_COLOR = 0xFF121212.toInt()
